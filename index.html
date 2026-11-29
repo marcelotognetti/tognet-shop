@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TOGNET — Marketplace de Ofertas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Barra superior limpa (visão do cliente) -->
+  <div class="bg-slate-950 text-slate-200 text-xs py-2 px-4 border-b border-slate-800">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="text-orange-400 font-bold">⚡ Radar de Ofertas:</span>
+        <span>Ofertas verificadas com redirecionamento direto para pagamento seguro na loja oficial.</span>
+      </div>
+      <div id="adminQuickBar" class="hidden items-center gap-2">
+        <span class="text-emerald-400 font-semibold">● Modo Admin Ativo</span>
+        <button
+          id="btnOpenImportTop"
+          type="button"
+          class="bg-orange-500 hover:bg-orange-600 text-white font-semibold px-3 py-1 rounded-md transition cursor-pointer"
+        >
+          + Novo Produto
+        </button>
+        <button
+          id="btnOpenAdminTop"
+          type="button"
+          class="bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold px-3 py-1 rounded-md border border-slate-700 transition cursor-pointer"
+        >
+          Gerenciar Vitrine
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cabeçalho principal -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <button id="btnResetHome" type="button" class="flex items-center gap-2.5 text-left cursor-pointer group">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center text-white font-extrabold text-xl shadow-sm group-hover:scale-105 transition">
+          🔥
+        </div>
+        <div>
+          <span class="text-xl font-extrabold tracking-tight text-slate-900">TOGNET</span>
+          <p class="text-[11px] text-slate-500 -mt-0.5">Ofertas &amp; Achados Selecionados</p>
+        </div>
+      </button>
+
+      <!-- Busca -->
+      <div class="flex-1 min-w-[240px] max-w-xl">
+        <div class="relative">
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Busque por produto, marca (ex: Creatina, Whey, Fone, Air Fryer)..."
+            class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm"
+          />
+          <span class="absolute left-3.5 top-2.5 text-slate-400">🔍</span>
+          <button
+            id="btnClearSearch"
+            type="button"
+            title="Limpar busca"
+            class="hidden absolute right-2.5 top-2 text-slate-400 hover:text-slate-700 text-sm px-1 cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- Favoritos -->
+      <div class="flex items-center gap-3">
+        <button
+          id="btnToggleFavorites"
+          type="button"
+          class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 hover:border-orange-300 hover:bg-orange-50/50 text-sm font-semibold text-slate-700 transition cursor-pointer"
+        >
+          <span>♡</span>
+          <span>Favoritos</span>
+          <span id="favCountBadge" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-orange-100 text-orange-700 font-bold">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra de navegação e categorias -->
+    <div class="bg-slate-50 border-t border-slate-200/80">
+      <div class="max-w-7xl mx-auto px-4 py-2.5 flex items-center gap-2 overflow-x-auto text-sm">
+        <button data-tab="all" class="tab-btn px-3.5 py-1.5 rounded-lg font-semibold bg-slate-900 text-white whitespace-nowrap cursor-pointer">
+          Catálogo Geral
+        </button>
+        <button data-tab="featured" class="tab-btn px-3.5 py-1.5 rounded-lg font-medium text-slate-600 hover:bg-slate-200/70 whitespace-nowrap cursor-pointer">
+          ⚡ Ofertas em Destaque
+        </button>
+        <button data-tab="bestsellers" class="tab-btn px-3.5 py-1.5 rounded-lg font-medium text-slate-600 hover:bg-slate-200/70 whitespace-nowrap cursor-pointer">
+          📈 Mais Vendidos
+        </button>
+        <button data-tab="new" class="tab-btn px-3.5 py-1.5 rounded-lg font-medium text-slate-600 hover:bg-slate-200/70 whitespace-nowrap cursor-pointer">
+          ✨ Novidades
+        </button>
+
+        <span class="text-slate-300 mx-1">|</span>
+
+        <select
+          id="categorySelect"
+          aria-label="Filtrar por categoria"
+          class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer"
+        >
+          <option value="Todas">Todas as Categorias</option>
+          <option value="Beleza e Saúde">Beleza e Saúde (Suplementos / Creatina)</option>
+          <option value="Eletrônicos">Eletrônicos</option>
+          <option value="Casa e Cozinha">Casa e Cozinha</option>
+          <option value="Moda e Acessórios">Moda e Acessórios</option>
+          <option value="Esporte e Lazer">Esporte e Lazer</option>
+          <option value="Geral">Geral</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <!-- Banner Hero -->
+  <section class="bg-gradient-to-br from-slate-950 via-slate-900 to-orange-950 text-white border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 py-8 md:py-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+      <div class="lg:col-span-7 space-y-4">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-500/20 border border-orange-400/30 text-orange-300 text-xs font-semibold">
+          🔥 Seleção diária com desconto real
+        </span>
+        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+          Encontre as melhores ofertas em <span class="text-orange-400">um só lugar</span>
+        </h1>
+        <p class="text-slate-300 text-sm sm:text-base max-w-2xl">
+          Produtos selecionados na Shopee, Mercado Livre, Amazon e lojas parceiras. Clique em <strong>Ver Oferta</strong> para ir direto ao link oficial com segurança.
+        </p>
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <a href="#vitrine" class="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm shadow-md transition">
+            Ver ofertas →
+          </a>
+          <button
+            id="btnFilterFeaturedHero"
+            type="button"
+            class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-sm transition cursor-pointer"
+          >
+            ⚡ Ofertas Relâmpago
+          </button>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 grid grid-cols-2 gap-3">
+        <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+          <div class="text-orange-400 font-bold text-sm mb-1">🔒 Compra Direta</div>
+          <p class="text-xs text-slate-300">Redirecionamento direto para o checkout da loja oficial.</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+          <div class="text-orange-400 font-bold text-sm mb-1">📦 Envio Garantido</div>
+          <p class="text-xs text-slate-300">Logística e rastreamento sob responsabilidade da loja parceira.</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+          <div class="text-orange-400 font-bold text-sm mb-1">💳 Pix e Parcelas</div>
+          <p class="text-xs text-slate-300">Condições de pagamento conforme a oferta vigente no parceiro.</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+          <div class="text-orange-400 font-bold text-sm mb-1">✅ Sem Cadastro</div>
+          <p class="text-xs text-slate-300">Navegue livremente e salve seus favoritos no navegador.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Vitrine de Produtos -->
+  <main id="vitrine" class="flex-1 max-w-7xl w-full mx-auto px-4 py-8">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
+      <div>
+        <h2 id="catalogHeading" class="text-xl sm:text-2xl font-bold text-slate-900">Catálogo de Ofertas</h2>
+        <p id="catalogSubheading" class="text-xs sm:text-sm text-slate-500">Exibindo produtos disponíveis</p>
+      </div>
+      <span id="resultsCounter" class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-200/80 text-slate-700">
+        0 itens
+      </span>
+    </div>
+
+    <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+
+    <div id="emptyState" class="hidden text-center py-16 px-4 bg-white rounded-2xl border border-slate-200">
+      <div class="text-4xl mb-3">🛍️</div>
+      <h3 class="text-lg font-bold text-slate-800 mb-1">Nenhuma oferta encontrada</h3>
+      <p class="text-sm text-slate-500 mb-4">Tente limpar os filtros ou voltar ao catálogo completo.</p>
+      <button
+        id="btnResetFilters"
+        type="button"
+        class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm cursor-pointer"
+      >
+        Mostrar tudo
+      </button>
+    </div>
+  </main>
+
+  <!-- Rodapé com acesso discreto ao Admin -->
+  <footer class="bg-slate-950 text-slate-400 text-xs py-6 px-4 border-t border-slate-800 mt-auto">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+      <p><strong class="text-white">TOGNET</strong> — Vitrine de ofertas e links de afiliados. Preços e estoque sujeitos a alteração nas lojas parceiras.</p>
+      <button
+        id="btnFooterAdmin"
+        type="button"
+        class="text-slate-500 hover:text-slate-300 transition cursor-pointer"
+      >
+        🔒 Área Restrita
+      </button>
+    </div>
+  </footer>
+
+  <!-- MODAL 1: CADASTRAR / EDITAR PRODUTO -->
+  <div id="importModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs">
+    <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold flex items-center gap-2">
+            <span>🔗</span>
+            <span id="formModalTitle">Cadastrar / Editar Oferta</span>
+          </h3>
+          <p class="text-xs text-slate-300">O seu link de comissão é preservado integralmente.</p>
+        </div>
+        <button id="btnCloseImportX" type="button" class="text-slate-300 hover:text-white text-xl font-bold px-2 py-1 cursor-pointer" aria-label="Fechar">
+          ✕
+        </button>
+      </div>
+
+      <form id="productForm" class="p-6 overflow-y-auto space-y-4">
+        <input type="hidden" id="editingProductId" />
+
+        <div class="p-4 rounded-xl bg-orange-50 border border-orange-200 space-y-2.5">
+          <label for="affiliateUrlInput" class="block text-xs font-bold uppercase tracking-wide text-orange-900">
+            1. Link de Comissão / Afiliado (Shopee, Mercado Livre, Amazon, etc.) *
+          </label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input
+              id="affiliateUrlInput"
+              type="url"
+              required
+              placeholder="https://s.shopee.com.br/..."
+              class="flex-1 px-3.5 py-2.5 rounded-xl border border-orange-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+            />
+            <button
+              id="btnDetectLink"
+              type="button"
+              class="px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm whitespace-nowrap cursor-pointer"
+            >
+              Identificar Loja
+            </button>
+          </div>
+          <div id="linkFeedback" class="hidden text-xs rounded-lg p-2.5 bg-amber-100/80 text-amber-950 border border-amber-300"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label for="productTitleInput" class="block text-xs font-bold text-slate-700 mb-1">
+              2. Nome do Produto *
+            </label>
+            <input
+              id="productTitleInput"
+              type="text"
+              required
+              placeholder="Ex.: Creatina Monohidratada 300g Pura"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+            />
+          </div>
+
+          <div>
+            <label for="productPriceInput" class="block text-xs font-bold text-slate-700 mb-1">
+              Preço Atual / Promocional (R$) *
+            </label>
+            <input
+              id="productPriceInput"
+              type="number"
+              step="0.01"
+              min="0.01"
+              required
+              placeholder="Ex.: 69.90"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+            />
+          </div>
+
+          <div>
+            <label for="productOriginalPriceInput" class="block text-xs font-bold text-slate-700 mb-1">
+              Preço Original / "De" (R$) — opcional
+            </label>
+            <input
+              id="productOriginalPriceInput"
+              type="number"
+              step="0.01"
+              min="0"
+              placeholder="Ex.: 99.90"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+            />
+          </div>
+
+          <div>
+            <label for="productMarketplaceInput" class="block text-xs font-bold text-slate-700 mb-1">
+              Loja / Origem
+            </label>
+            <select
+              id="productMarketplaceInput"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+            >
+              <option value="Shopee">Shopee</option>
+              <option value="Mercado Livre">Mercado Livre</option>
+              <option value="Amazon">Amazon</option>
+              <option value="AliExpress">AliExpress</option>
+              <option value="Geral">Geral / Outra Loja</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="productCategoryInput" class="block text-xs font-bold text-slate-700 mb-1">
+              Categoria
+            </label>
+            <select
+              id="productCategoryInput"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+            >
+              <option value="Beleza e Saúde">Beleza e Saúde</option>
+              <option value="Eletrônicos">Eletrônicos</option>
+              <option value="Casa e Cozinha">Casa e Cozinha</option>
+              <option value="Moda e Acessórios">Moda e Acessórios</option>
+              <option value="Esporte e Lazer">Esporte e Lazer</option>
+              <option value="Geral">Geral</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-2">
+            <label for="productImageInput" class="block text-xs font-bold text-slate-700 mb-1">
+              URL da Imagem do Produto (opcional)
+            </label>
+            <input
+              id="productImageInput"
+              type="url"
+              placeholder="https://... (deixe em branco se não quiser imagem externa)"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+            />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label for="productDescInput" class="block text-xs font-bold text-slate-700 mb-1">
+              Descrição Curta (opcional)
+            </label>
+            <textarea
+              id="productDescInput"
+              rows="2"
+              placeholder="Ex.: Ótimo custo-benefício com cupom disponível na loja."
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+            ></textarea>
+          </div>
+
+          <div class="sm:col-span-2 flex flex-wrap gap-5 pt-1 text-xs font-semibold text-slate-700">
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input id="flagFeatured" type="checkbox" class="rounded text-orange-500 focus:ring-orange-500" />
+              <span>⚡ Destaque / Relâmpago</span>
+            </label>
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input id="flagBestseller" type="checkbox" class="rounded text-orange-500 focus:ring-orange-500" />
+              <span>📈 Mais Vendido</span>
+            </label>
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input id="flagNew" type="checkbox" class="rounded text-orange-500 focus:ring-orange-500" />
+              <span>✨ Novidade</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <button
+            id="btnCancelImport"
+            type="button"
+            class="px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold text-sm transition cursor-pointer"
+          >
+            ← Cancelar e Voltar
+          </button>
+
+          <button
+            type="submit"
+            class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition cursor-pointer"
+          >
+            ✓ Salvar na Vitrine
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: PAINEL ADMIN -->
+  <div id="adminModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs">
+    <div class="bg-white w-full max-w-4xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold">🛠️ Painel Administrativo TOGNET</h3>
+          <p class="text-xs text-slate-300">Gerencie ofertas e gere o código atualizado para publicar online.</p>
+        </div>
+        <button id="btnCloseAdminX" type="button" class="text-slate-300 hover:text-white text-xl font-bold px-2 py-1 cursor-pointer" aria-label="Fechar">
+          ✕
+        </button>
+      </div>
+
+      <!-- Tela de senha -->
+      <div id="adminLoginBox" class="p-6 sm:p-8 space-y-4">
+        <div class="max-w-md mx-auto space-y-4">
+          <div class="p-4 rounded-xl bg-slate-100 text-xs text-slate-700">
+            <strong>Senha atual:</strong> <code class="font-bold">E6vfnSvd2mb5*</code> (altere na constante <code class="font-bold">ADMIN_PASS</code> antes de publicar online).
+          </div>
+          <div>
+            <label for="adminPassInput" class="block text-xs font-bold text-slate-700 mb-1">Senha do Administrador</label>
+            <input
+              id="adminPassInput"
+              type="password"
+              placeholder="Digite a senha"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+            />
+            <p id="adminLoginError" class="hidden text-xs text-red-600 font-semibold mt-1">Senha incorreta. Tente novamente.</p>
+          </div>
+          <div class="flex items-center justify-between gap-3 pt-2">
+            <button
+              id="btnCancelAdminLogin"
+              type="button"
+              class="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-sm cursor-pointer"
+            >
+              ← Cancelar e Voltar
+            </button>
+            <button
+              id="btnSubmitAdminLogin"
+              type="button"
+              class="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm cursor-pointer"
+            >
+              Entrar no Painel
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Conteúdo do Admin autenticado -->
+      <div id="adminDashboardBox" class="hidden p-6 overflow-y-auto space-y-5">
+        <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <span>
+            <strong>Para publicar online:</strong> após cadastrar seus produtos aqui, clique em <strong>Copiar Catálogo para Publicar</strong> e substitua o array <code class="font-bold">INITIAL_CATALOG</code> no <code class="font-bold">index.html</code>.
+          </span>
+          <button
+            id="btnCopyCatalogCode"
+            type="button"
+            class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold whitespace-nowrap cursor-pointer"
+          >
+            📋 Copiar Catálogo para Publicar
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="btnAdminNewProduct"
+              type="button"
+              class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm cursor-pointer"
+            >
+              + Novo Produto / Link
+            </button>
+            <button
+              id="btnExportJson"
+              type="button"
+              class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-xs sm:text-sm cursor-pointer"
+            >
+              ⬇ Backup JSON
+            </button>
+            <label class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-xs sm:text-sm cursor-pointer">
+              ⬆ Restaurar JSON
+              <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+
+          <button
+            id="btnBackFromAdmin"
+            type="button"
+            class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs sm:text-sm cursor-pointer"
+          >
+            ← Voltar à Vitrine
+          </button>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead class="bg-slate-100 text-slate-700 font-bold">
+              <tr>
+                <th class="py-3 px-4">Produto</th>
+                <th class="py-3 px-4">Loja / Categoria</th>
+                <th class="py-3 px-4">Preço</th>
+                <th class="py-3 px-4 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="adminTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // =========================================================================
+      // CONFIGURAÇÃO PRINCIPAL PARA PUBLICAÇÃO ONLINE
+      // 1. Altere ADMIN_PASS antes de subir o arquivo para a internet.
+      // 2. Cole aqui os seus produtos (ou use o botão "Copiar Catálogo para Publicar" no Admin).
+      // =========================================================================
+      const ADMIN_PASS = "tognet2026";
+      const CATALOG_VERSION = "2026-11-28-v1";
+      const STORAGE_KEY_PRODUCTS = "tognet_products_" + CATALOG_VERSION;
+      const STORAGE_KEY_FAVS = "tognet_favorites_v1";
+
+      const INITIAL_CATALOG = [
+        {
+          id: "prod-creatina-01",
+          title: "Creatina Monohidratada 300g Pura — Suplemento Alimentar",
+          price: 64.90,
+          originalPrice: 89.90,
+          marketplace: "Shopee",
+          category: "Beleza e Saúde",
+          image: "",
+          description: "Substitua pelo seu link de comissão real da Shopee no Painel Admin.",
+          affiliateUrl: "https://s.shopee.com.br/5AuPnkW0Oo",
+          featured: true,
+          bestseller: true,
+          new: false
+        },
+        {
+          id: "prod-fone-02",
+          title: "Fone de Ouvido Sem Fio Bluetooth TWS Cancelamento de Ruído",
+          price: 119.00,
+          originalPrice: 169.00,
+          marketplace: "Mercado Livre",
+          category: "Eletrônicos",
+          image: "",
+          description: "Áudio estéreo, estojo de carregamento rápido e compatível com Android e iOS.",
+          affiliateUrl: "https://www.mercadolivre.com.br",
+          featured: true,
+          bestseller: false,
+          new: true
+        },
+        {
+          id: "prod-airfryer-03",
+          title: "Fritadeira Elétrica Air Fryer 4L Antiaderente 127V/220V",
+          price: 279.90,
+          originalPrice: 349.00,
+          marketplace: "Amazon",
+          category: "Casa e Cozinha",
+          image: "",
+          description: "Prepare refeições rápidas com timer e controle de temperatura ajustável.",
+          affiliateUrl: "https://www.amazon.com.br",
+          featured: false,
+          bestseller: true,
+          new: true
+        }
+      ];
+
+      let products = loadProducts();
+      let favorites = loadFavorites();
+      let activeTab = "all";
+      let activeCategory = "Todas";
+      let onlyFavorites = false;
+      let searchQuery = "";
+      let isAdminAuthenticated = false;
+
+      const productsGrid = document.getElementById("productsGrid");
+      const emptyState = document.getElementById("emptyState");
+      const resultsCounter = document.getElementById("resultsCounter");
+      const catalogHeading = document.getElementById("catalogHeading");
+      const catalogSubheading = document.getElementById("catalogSubheading");
+      const favCountBadge = document.getElementById("favCountBadge");
+      const searchInput = document.getElementById("searchInput");
+      const btnClearSearch = document.getElementById("btnClearSearch");
+      const categorySelect = document.getElementById("categorySelect");
+
+      const importModal = document.getElementById("importModal");
+      const adminModal = document.getElementById("adminModal");
+      const productForm = document.getElementById("productForm");
+      const linkFeedback = document.getElementById("linkFeedback");
+
+      function loadProducts() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_PRODUCTS);
+          if (!raw) return [...INITIAL_CATALOG];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) && parsed.length > 0 ? parsed : [...INITIAL_CATALOG];
+        } catch {
+          return [...INITIAL_CATALOG];
+        }
+      }
+
+      function saveProducts() {
+        try {
+          localStorage.setItem(STORAGE_KEY_PRODUCTS, JSON.stringify(products));
+        } catch {}
+      }
+
+      function loadFavorites() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_FAVS);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveFavorites() {
+        try {
+          localStorage.setItem(STORAGE_KEY_FAVS, JSON.stringify(favorites));
+        } catch {}
+      }
+
+      function formatBRL(val) {
+        const num = Number(val);
+        if (!Number.isFinite(num) || num <= 0) return "A conferir";
+        return num.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      }
+
+      function escapeHTML(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      function detectMarketplaceFromUrl(url) {
+        const lower = String(url || "").toLowerCase();
+        if (lower.includes("shopee.")) return "Shopee";
+        if (lower.includes("mercadolivre.") || lower.includes("meli.la")) return "Mercado Livre";
+        if (lower.includes("amazon.")) return "Amazon";
+        if (lower.includes("aliexpress.")) return "AliExpress";
+        return "Geral";
+      }
+
+      function guessCategoryFromText(text) {
+        const t = String(text || "").toLowerCase();
+        if (/(creatina|whey|suplemento|vitamina|colágeno|colageno|proteína|proteina|saúde|beleza|perfume|creme)/.test(t)) {
+          return "Beleza e Saúde";
+        }
+        if (/(fone|celular|smartphone|smartwatch|notebook|teclado|mouse|tv|eletrônico|eletronico|bluetooth)/.test(t)) {
+          return "Eletrônicos";
+        }
+        if (/(cozinha|air fryer|fritadeira|panela|casa|quarto|banheiro)/.test(t)) {
+          return "Casa e Cozinha";
+        }
+        if (/(tênis|tenis|camiseta|roupa|moda|calçado|calcado|acessório|acessorio)/.test(t)) {
+          return "Moda e Acessórios";
+        }
+        if (/(treino|academia|corrida|esporte|lazer|bicicleta)/.test(t)) {
+          return "Esporte e Lazer";
+        }
+        return null;
+      }
+
+      function renderProducts() {
+        const q = searchQuery.trim().toLowerCase();
+
+        const filtered = products.filter((p) => {
+          if (onlyFavorites && !favorites.includes(p.id)) return false;
+          if (activeCategory !== "Todas" && p.category !== activeCategory) return false;
+          if (activeTab === "featured" && !p.featured) return false;
+          if (activeTab === "bestsellers" && !p.bestseller) return false;
+          if (activeTab === "new" && !p.new) return false;
+          if (q) {
+            const hay = `${p.title} ${p.marketplace} ${p.category} ${p.description}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        favCountBadge.textContent = String(favorites.length);
+        resultsCounter.textContent = `${filtered.length} ${filtered.length === 1 ? "oferta" : "ofertas"}`;
+
+        if (onlyFavorites) {
+          catalogHeading.textContent = "Meus Favoritos";
+          catalogSubheading.textContent = "Itens salvos neste navegador";
+        } else if (activeTab === "featured") {
+          catalogHeading.textContent = "⚡ Ofertas em Destaque";
+          catalogSubheading.textContent = "Destaques e oportunidades selecionadas";
+        } else if (activeTab === "bestsellers") {
+          catalogHeading.textContent = "📈 Mais Vendidos";
+          catalogSubheading.textContent = "Itens populares da vitrine";
+        } else if (activeTab === "new") {
+          catalogHeading.textContent = "✨ Novidades";
+          catalogSubheading.textContent = "Adicionados recentemente";
+        } else {
+          catalogHeading.textContent = activeCategory === "Todas" ? "Catálogo de Ofertas" : `Categoria: ${activeCategory}`;
+          catalogSubheading.textContent = "Clique em Ver Oferta para abrir a loja parceira";
+        }
+
+        if (filtered.length === 0) {
+          productsGrid.innerHTML = "";
+          emptyState.classList.remove("hidden");
+          return;
+        }
+
+        emptyState.classList.add("hidden");
+        productsGrid.innerHTML = filtered
+          .map((p) => {
+            const isFav = favorites.includes(p.id);
+            const hasDiscount = Number(p.originalPrice) > Number(p.price) && Number(p.price) > 0;
+            const discountPct = hasDiscount
+              ? Math.round(((Number(p.originalPrice) - Number(p.price)) / Number(p.originalPrice)) * 100)
+              : 0;
+
+            const safeUrl = /^https?:\/\//i.test(p.affiliateUrl || "") ? p.affiliateUrl : "#";
+            const hasImage = /^https?:\/\//i.test(p.image || "");
+
+            return `
+              <article class="bg-white rounded-2xl border border-slate-200 hover:border-orange-300 shadow-xs hover:shadow-md transition flex flex-col justify-between overflow-hidden">
+                <div>
+                  <div class="relative h-44 bg-slate-100 flex items-center justify-center overflow-hidden">
+                    ${
+                      hasImage
+                        ? `<img src="${escapeHTML(p.image)}" alt="${escapeHTML(p.title)}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                           <div class="hidden w-full h-full flex-col items-center justify-center text-slate-400 text-xs font-medium px-4 text-center">
+                             <span class="text-2xl mb-1">🛒</span>
+                             <span>${escapeHTML(p.marketplace)}</span>
+                           </div>`
+                        : `<div class="flex flex-col items-center justify-center text-slate-400 px-4 text-center">
+                             <span class="text-2xl mb-1">🛒</span>
+                             <span class="text-xs font-medium">${escapeHTML(p.marketplace)}</span>
+                           </div>`
+                    }
+                    <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-900/80 text-white">
+                      ${escapeHTML(p.marketplace || "Geral")}
+                    </span>
+                    ${
+                      discountPct > 0
+                        ? `<span class="absolute top-2.5 right-9 px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-600 text-white">-${discountPct}%</span>`
+                        : ""
+                    }
+                    <button
+                      type="button"
+                      data-fav-id="${escapeHTML(p.id)}"
+                      title="${isFav ? "Remover dos favoritos" : "Adicionar aos favoritos"}"
+                      class="fav-btn absolute top-2 right-2 w-7 h-7 rounded-full bg-white/90 hover:bg-white shadow-xs flex items-center justify-center text-sm cursor-pointer ${isFav ? "text-rose-600" : "text-slate-500"}"
+                    >
+                      ${isFav ? "♥" : "♡"}
+                    </button>
+                  </div>
+
+                  <div class="p-4 space-y-2">
+                    <span class="inline-block text-[11px] font-semibold text-orange-700 bg-orange-50 px-2 py-0.5 rounded-md">
+                      ${escapeHTML(p.category || "Geral")}
+                    </span>
+                    <h3 class="font-bold text-slate-900 text-sm leading-snug line-clamp-2" title="${escapeHTML(p.title)}">
+                      ${escapeHTML(p.title)}
+                    </h3>
+                    ${
+                      p.description
+                        ? `<p class="text-xs text-slate-500 line-clamp-2">${escapeHTML(p.description)}</p>`
+                        : ""
+                    }
+                  </div>
+                </div>
+
+                <div class="px-4 pb-4 pt-2 border-t border-slate-100">
+                  <div class="mb-3">
+                    ${
+                      hasDiscount
+                        ? `<div class="text-xs text-slate-400 line-through">${formatBRL(p.originalPrice)}</div>`
+                        : `<div class="text-xs text-transparent select-none">-</div>`
+                    }
+                    <div class="text-lg font-extrabold text-emerald-700">${formatBRL(p.price)}</div>
+                  </div>
+
+                  <a
+                    href="${escapeHTML(safeUrl)}"
+                    target="_blank"
+                    rel="noopener noreferrer sponsored"
+                    class="block w-full text-center py-2.5 px-4 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs sm:text-sm transition"
+                  >
+                    Ver Oferta →
+                  </a>
+                </div>
+              </article>
+            `;
+          })
+          .join("");
+
+        document.querySelectorAll(".fav-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-fav-id");
+            if (!id) return;
+            if (favorites.includes(id)) {
+              favorites = favorites.filter((item) => item !== id);
+            } else {
+              favorites.push(id);
+            }
+            saveFavorites();
+            renderProducts();
+          });
+        });
+      }
+
+      function openImportModal(productToEdit) {
+        productForm.reset();
+        linkFeedback.classList.add("hidden");
+        linkFeedback.textContent = "";
+
+        if (productToEdit) {
+          document.getElementById("formModalTitle").textContent = "Editar Oferta";
+          document.getElementById("editingProductId").value = productToEdit.id;
+          document.getElementById("affiliateUrlInput").value = productToEdit.affiliateUrl || "";
+          document.getElementById("productTitleInput").value = productToEdit.title || "";
+          document.getElementById("productPriceInput").value = productToEdit.price || "";
+          document.getElementById("productOriginalPriceInput").value = productToEdit.originalPrice || "";
+          document.getElementById("productMarketplaceInput").value = productToEdit.marketplace || "Geral";
+          document.getElementById("productCategoryInput").value = productToEdit.category || "Geral";
+          document.getElementById("productImageInput").value = productToEdit.image || "";
+          document.getElementById("productDescInput").value = productToEdit.description || "";
+          document.getElementById("flagFeatured").checked = Boolean(productToEdit.featured);
+          document.getElementById("flagBestseller").checked = Boolean(productToEdit.bestseller);
+          document.getElementById("flagNew").checked = Boolean(productToEdit.new);
+        } else {
+          document.getElementById("formModalTitle").textContent = "Cadastrar Nova Oferta";
+          document.getElementById("editingProductId").value = "";
+        }
+
+        importModal.classList.remove("hidden");
+        importModal.classList.add("flex");
+        document.getElementById("affiliateUrlInput").focus();
+      }
+
+      function closeImportModal() {
+        importModal.classList.add("hidden");
+        importModal.classList.remove("flex");
+        productForm.reset();
+        document.getElementById("editingProductId").value = "";
+        linkFeedback.classList.add("hidden");
+      }
+
+      document.getElementById("btnDetectLink").addEventListener("click", () => {
+        const rawUrl = document.getElementById("affiliateUrlInput").value.trim();
+        if (!rawUrl) {
+          linkFeedback.classList.remove("hidden");
+          linkFeedback.textContent = "Cole primeiro o seu link de comissão.";
+          return;
+        }
+        const marketplace = detectMarketplaceFromUrl(rawUrl);
+        document.getElementById("productMarketplaceInput").value = marketplace;
+
+        const titleVal = document.getElementById("productTitleInput").value.trim();
+        const guessedCat = guessCategoryFromText(titleVal || rawUrl);
+        if (guessedCat) {
+          document.getElementById("productCategoryInput").value = guessedCat;
+        }
+
+        linkFeedback.classList.remove("hidden");
+        linkFeedback.textContent = `Loja identificada: ${marketplace}. Link de comissão mantido intacto.`;
+      });
+
+      document.getElementById("productTitleInput").addEventListener("input", (e) => {
+        const guessed = guessCategoryFromText(e.target.value);
+        if (guessed) {
+          document.getElementById("productCategoryInput").value = guessed;
+        }
+      });
+
+      productForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+
+        const editId = document.getElementById("editingProductId").value.trim();
+        const affiliateUrl = document.getElementById("affiliateUrlInput").value.trim();
+        const title = document.getElementById("productTitleInput").value.trim();
+        const price = Number(document.getElementById("productPriceInput").value);
+        const originalPriceRaw = Number(document.getElementById("productOriginalPriceInput").value);
+        const marketplace = document.getElementById("productMarketplaceInput").value;
+        const category = document.getElementById("productCategoryInput").value;
+        const image = document.getElementById("productImageInput").value.trim();
+        const description = document.getElementById("productDescInput").value.trim();
+        const featured = document.getElementById("flagFeatured").checked;
+        const bestseller = document.getElementById("flagBestseller").checked;
+        const isNew = document.getElementById("flagNew").checked;
+
+        if (!/^https?:\/\//i.test(affiliateUrl)) {
+          alert("Informe um link válido começando com http:// ou https://.");
+          return;
+        }
+        if (!title || !Number.isFinite(price) || price <= 0) {
+          alert("Preencha o nome do produto e um preço válido maior que zero.");
+          return;
+        }
+
+        const itemData = {
+          id: editId || `prod-${Date.now()}`,
+          title,
+          price,
+          originalPrice: Number.isFinite(originalPriceRaw) && originalPriceRaw > 0 ? originalPriceRaw : null,
+          marketplace,
+          category,
+          image,
+          description,
+          affiliateUrl,
+          featured,
+          bestseller,
+          new: isNew
+        };
+
+        if (editId) {
+          products = products.map((p) => (p.id === editId ? itemData : p));
+        } else {
+          products.unshift(itemData);
+        }
+
+        saveProducts();
+        renderProducts();
+        if (isAdminAuthenticated) renderAdminTable();
+        closeImportModal();
+      });
+
+      document.getElementById("btnCancelImport").addEventListener("click", closeImportModal);
+      document.getElementById("btnCloseImportX").addEventListener("click", closeImportModal);
+      document.getElementById("btnOpenImportTop").addEventListener("click", () => openImportModal(null));
+
+      function openAdminModal() {
+        adminModal.classList.remove("hidden");
+        adminModal.classList.add("flex");
+        syncAdminView();
+      }
+
+      function closeAdminModal() {
+        adminModal.classList.add("hidden");
+        adminModal.classList.remove("flex");
+        document.getElementById("adminLoginError").classList.add("hidden");
+        document.getElementById("adminPassInput").value = "";
+      }
+
+      function syncAdminView() {
+        const loginBox = document.getElementById("adminLoginBox");
+        const dashBox = document.getElementById("adminDashboardBox");
+        const quickBar = document.getElementById("adminQuickBar");
+        if (isAdminAuthenticated) {
+          loginBox.classList.add("hidden");
+          dashBox.classList.remove("hidden");
+          quickBar.classList.remove("hidden");
+          quickBar.classList.add("flex");
+          renderAdminTable();
+        } else {
+          loginBox.classList.remove("hidden");
+          dashBox.classList.add("hidden");
+        }
+      }
+
+      function renderAdminTable() {
+        const tbody = document.getElementById("adminTableBody");
+        if (products.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="4" class="py-6 px-4 text-center text-slate-500">Nenhum produto cadastrado.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = products
+          .map(
+            (p) => `
+              <tr>
+                <td class="py-3 px-4 font-semibold text-slate-900">
+                  <div>${escapeHTML(p.title)}</div>
+                  <div class="text-[11px] text-slate-400 truncate max-w-xs">${escapeHTML(p.affiliateUrl)}</div>
+                </td>
+                <td class="py-3 px-4 text-slate-600">${escapeHTML(p.marketplace)} • ${escapeHTML(p.category)}</td>
+                <td class="py-3 px-4 font-bold text-emerald-700">${formatBRL(p.price)}</td>
+                <td class="py-3 px-4 text-right space-x-2 whitespace-nowrap">
+                  <button type="button" data-edit-id="${escapeHTML(p.id)}" class="admin-edit-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs cursor-pointer">
+                    Editar
+                  </button>
+                  <button type="button" data-del-id="${escapeHTML(p.id)}" class="admin-del-btn px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-semibold text-xs cursor-pointer">
+                    Excluir
+                  </button>
+                </td>
+              </tr>
+            `
+          )
+          .join("");
+
+        document.querySelectorAll(".admin-edit-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-edit-id");
+            const found = products.find((item) => item.id === id);
+            if (found) {
+              closeAdminModal();
+              openImportModal(found);
+            }
+          });
+        });
+
+        document.querySelectorAll(".admin-del-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-del-id");
+            if (!id) return;
+            if (confirm("Deseja remover este produto da vitrine?")) {
+              products = products.filter((item) => item.id !== id);
+              saveProducts();
+              renderProducts();
+              renderAdminTable();
+            }
+          });
+        });
+      }
+
+      document.getElementById("btnOpenAdminTop").addEventListener("click", openAdminModal);
+      document.getElementById("btnFooterAdmin").addEventListener("click", openAdminModal);
+      document.getElementById("btnCloseAdminX").addEventListener("click", closeAdminModal);
+      document.getElementById("btnCancelAdminLogin").addEventListener("click", closeAdminModal);
+      document.getElementById("btnBackFromAdmin").addEventListener("click", closeAdminModal);
+
+      document.getElementById("btnSubmitAdminLogin").addEventListener("click", () => {
+        const pass = document.getElementById("adminPassInput").value;
+        if (pass === ADMIN_PASS) {
+          isAdminAuthenticated = true;
+          document.getElementById("adminLoginError").classList.add("hidden");
+          syncAdminView();
+        } else {
+          document.getElementById("adminLoginError").classList.remove("hidden");
+        }
+      });
+
+      document.getElementById("btnAdminNewProduct").addEventListener("click", () => {
+        closeAdminModal();
+        openImportModal(null);
+      });
+
+      document.getElementById("btnCopyCatalogCode").addEventListener("click", async () => {
+        const snippet = `const INITIAL_CATALOG = ${JSON.stringify(products, null, 2)};`;
+        try {
+          await navigator.clipboard.writeText(snippet);
+          alert("Código do catálogo copiado! Cole no lugar de 'const INITIAL_CATALOG = [...];' dentro do index.html e atualize CATALOG_VERSION antes de publicar online.");
+        } catch {
+          alert("Não foi possível copiar automaticamente. Use o botão 'Backup JSON' ao lado.");
+        }
+      });
+
+      document.getElementById("btnExportJson").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(products, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "tognet-ofertas.json";
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      document.getElementById("inputImportJson").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const imported = JSON.parse(String(reader.result || "[]"));
+            if (!Array.isArray(imported)) throw new Error("Formato inválido");
+            products = imported;
+            saveProducts();
+            renderProducts();
+            renderAdminTable();
+            alert("Produtos restaurados com sucesso!");
+          } catch {
+            alert("Arquivo JSON inválido.");
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          onlyFavorites = false;
+          activeTab = btn.getAttribute("data-tab") || "all";
+          document.querySelectorAll(".tab-btn").forEach((b) => {
+            b.className = "tab-btn px-3.5 py-1.5 rounded-lg font-medium text-slate-600 hover:bg-slate-200/70 whitespace-nowrap cursor-pointer";
+          });
+          btn.className = "tab-btn px-3.5 py-1.5 rounded-lg font-semibold bg-slate-900 text-white whitespace-nowrap cursor-pointer";
+          renderProducts();
+        });
+      });
+
+      document.getElementById("btnFilterFeaturedHero").addEventListener("click", () => {
+        onlyFavorites = false;
+        activeTab = "featured";
+        renderProducts();
+        document.getElementById("vitrine").scrollIntoView({ behavior: "smooth" });
+      });
+
+      categorySelect.addEventListener("change", (e) => {
+        activeCategory = e.target.value;
+        renderProducts();
+      });
+
+      searchInput.addEventListener("input", (e) => {
+        searchQuery = e.target.value;
+        btnClearSearch.classList.toggle("hidden", !searchQuery.trim());
+        renderProducts();
+      });
+
+      btnClearSearch.addEventListener("click", () => {
+        searchQuery = "";
+        searchInput.value = "";
+        btnClearSearch.classList.add("hidden");
+        renderProducts();
+      });
+
+      document.getElementById("btnToggleFavorites").addEventListener("click", () => {
+        onlyFavorites = !onlyFavorites;
+        renderProducts();
+      });
+
+      function resetAllFilters() {
+        onlyFavorites = false;
+        activeTab = "all";
+        activeCategory = "Todas";
+        searchQuery = "";
+        searchInput.value = "";
+        categorySelect.value = "Todas";
+        btnClearSearch.classList.add("hidden");
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+          const isAll = b.getAttribute("data-tab") === "all";
+          b.className = isAll
+            ? "tab-btn px-3.5 py-1.5 rounded-lg font-semibold bg-slate-900 text-white whitespace-nowrap cursor-pointer"
+            : "tab-btn px-3.5 py-1.5 rounded-lg font-medium text-slate-600 hover:bg-slate-200/70 whitespace-nowrap cursor-pointer";
+        });
+        renderProducts();
+      }
+
+      document.getElementById("btnResetFilters").addEventListener("click", resetAllFilters);
+      document.getElementById("btnResetHome").addEventListener("click", resetAllFilters);
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          if (!importModal.classList.contains("hidden")) closeImportModal();
+          if (!adminModal.classList.contains("hidden")) closeAdminModal();
+        }
+      });
+
+      renderProducts();
+    })();
+  </script>
+</body>
+</html>
