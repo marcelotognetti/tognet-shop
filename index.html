@@ -438,9 +438,12 @@
         <!-- BARRA SUPERIOR -->
         <div class="w-full flex justify-between items-center border-b border-slate-800 pb-4">
             <!-- FUNÇÃO DE ABERTURA CORRIGIDA PARA O SEU PADRÃO -->
-            <button onclick="if(typeof openCadastroModal === 'function') { openCadastroModal(); } else if(typeof abrirModal === 'function') { abrirModal(); }" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-6 py-3 rounded-xl shadow-lg transition-all text-sm tracking-wide flex items-center gap-2">
-                <span>+</span> Novo Produto / Link
-            </button>
+          <!-- SUBSTITUA APENAS O BOTÃO "+ NOVO PRODUTO / LINK" POR ESTE COM AS DUAS FUNÇÕES DE ACIONAMENTO -->
+<button onclick="if(typeof abrirModal === 'function') { abrirModal(); } else { const m = document.getElementById('modal') || document.querySelector('[class*=\'modal\']') || document.getElementById('cadastro-modal'); if(m) m.style.display = 'flex'; }" 
+        class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-6 py-3 rounded-xl shadow-lg transition-all text-sm tracking-wide flex items-center gap-2">
+    <span>+</span> Novo Produto / Link
+</button>
+
             <button onclick="window.location.reload()" class="text-xs text-slate-400 hover:text-slate-200 bg-slate-900 border border-slate-800 px-3 py-2 rounded-lg">
                 Sair do Painel ×
             </button>
