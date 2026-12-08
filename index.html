@@ -1,128 +1,311 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TOGNET — Marketplace de Ofertas</title>
-    <style>
-        :root {
-            --primary: #ff4500;
-            --primary-hover: #e03d00;
-            --dark: #1e1e24;
-            --light: #f8f9fa;
-            --border: #e9ecef;
-            --text: #333;
-            --success: #28a745;
-            --danger: #dc3545;
-        }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background-color: var(--light); color: var(--text); padding-bottom: 80px; }
-        header { background-color: white; border-bottom: 1px solid var(--border); padding: 15px 5%; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
-        .logo { font-size: 24px; font-weight: bold; color: var(--primary); display: flex; align-items: center; gap: 5px; }
-        .top-controls { display: flex; align-items: center; gap: 15px; }
-        .btn-admin-toggle { background: var(--dark); color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-size: 14px; font-weight: 600; }
-        .btn-admin-toggle:hover { opacity: 0.9; }
-        .hero { background: linear-gradient(135deg, var(--dark), #3a3a43); color: white; padding: 40px 5%; text-align: center; }
-        .hero h1 { font-size: 28px; margin-bottom: 10px; }
-        .hero p { color: #ccc; font-size: 16px; }
-        .nav-categories { background: white; border-bottom: 1px solid var(--border); display: flex; justify-content: center; gap: 10px; padding: 12px 5%; overflow-x: auto; }
-        .cat-btn { background: none; border: 1px solid #ccc; padding: 6px 15px; border-radius: 20px; cursor: pointer; white-space: nowrap; font-size: 14px; transition: 0.2s; }
-        .cat-btn.active, .cat-btn:hover { background: var(--primary); color: white; border-color: var(--primary); }
-        .tabs-sub { display: flex; justify-content: center; gap: 20px; padding: 20px 0 10px 0; font-weight: 600; }
-        .tab-sub-btn { background: none; border: none; padding: 5px 10px; cursor: pointer; color: #666; border-bottom: 2px solid transparent; font-size: 15px; }
-        .tab-sub-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
-        .main-container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
-        .catalogo-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; margin-top: 10px; }
-        .produto-card { background: white; border: 1px solid var(--border); border-radius: 8px; padding: 15px; display: flex; flex-direction: column; position: relative; transition: transform 0.2s; }
-        .produto-card:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
-        .produto-card img { width: 100%; height: 180px; object-fit: contain; margin-bottom: 12px; background: #fafafa; border-radius: 4px; }
-        .produto-card h4 { font-size: 15px; font-weight: 600; line-height: 1.3; height: 40px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-bottom: 8px; color: #222; }
-        .badge-loja { font-size: 11px; font-weight: bold; background: #e3f2fd; color: #0d47a1; padding: 2px 6px; border-radius: 4px; width: fit-content; margin-bottom: 8px; }
-        .precos { margin-top: auto; margin-bottom: 12px; }
-        .preco-antigo { font-size: 12px; color: #999; text-decoration: line-through; margin-bottom: 2px; }
-        .preco-atual { font-size: 18px; font-weight: bold; color: var(--primary); }
-        .btn-ver-oferta { display: block; text-align: center; background: var(--primary); color: white; text-decoration: none; padding: 8px; border-radius: 5px; font-weight: bold; font-size: 14px; }
-        .btn-ver-oferta:hover { background: var(--primary-hover); }
-        .tag-badge { position: absolute; top: 10px; right: 10px; font-size: 10px; font-weight: bold; padding: 3px 6px; border-radius: 4px; color: white; z-index: 2; }
-        .tag-destaque { background: #ffc107; color: #212529; }
-        .tag-maisvendido { background: #007bff; color: white; }
-        .tag-novidade { background: #28a745; color: white; }
-        .sem-ofertas { grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: #666; }
-        .sem-ofertas h3 { margin-bottom: 10px; font-size: 18px; }
-        .sem-ofertas button { background: var(--primary); color: white; border: none; padding: 8px 15px; border-radius: 5px; margin-top: 15px; cursor: pointer; font-weight: 600; }
-        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; justify-content: center; align-items: center; display: none; }
-        .modal-content { background: white; border-radius: 8px; width: 90%; max-width: 500px; padding: 25px; position: relative; max-height: 90vh; overflow-y: auto; }
-        .modal-close { position: absolute; top: 15px; right: 15px; font-size: 22px; cursor: pointer; border: none; background: none; color: #999; }
-        .form-group { margin-bottom: 15px; }
-        .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #444; }
-        .form-control { width: 100%; padding: 8px 12px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
-        .form-row { display: flex; gap: 10px; }
-        .form-row .form-group { flex: 1; }
-        .checkbox-group { display: flex; gap: 15px; margin: 15px 0; flex-wrap: wrap; }
-        .checkbox-item { display: flex; align-items: center; gap: 5px; font-size: 13px; cursor: pointer; }
-        .btn-submit { width: 100%; background: var(--primary); color: white; border: none; padding: 10px; border-radius: 5px; font-weight: bold; cursor: pointer; font-size: 15px; }
-        #painel-admin { display: none; background: white; border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
-        .painel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid var(--border); flex-wrap: wrap; gap: 10px; }
-        .painel-actions { display: flex; gap: 10px; flex-wrap: wrap; }
-        .btn-action { padding: 8px 15px; border-radius: 4px; border: none; font-weight: 600; cursor: pointer; font-size: 13px; }
-        .btn-success { background: var(--success); color: white; }
-        .btn-dark { background: var(--dark); color: white; }
-        .tabela-container { width: 100%; overflow-x: auto; margin-top: 15px; }
-        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; min-width: 500px; }
-        th, td { padding: 12px; border-bottom: 1px solid var(--border); }
-        th { background: #f1f3f5; font-weight: 600; color: #444; }
-        .btn-delete { background: var(--danger); color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 600; }
-        footer { text-align: center; padding: 20px; font-size: 12px; color: #777; border-top: 1px solid var(--border); background: white; position: fixed; bottom: 0; width: 100%; z-index: 90; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#ff4500">
+<meta name="description" content="TOGNET — ofertas e produtos selecionados em um só lugar.">
+<title>TOGNET — Marketplace de Ofertas</title>
+<style>
+:root{--primary:#ff4500;--primary-hover:#df3d00;--dark:#1e1e24;--light:#f7f8fa;--border:#e7e9ed;--text:#30323a;--muted:#707783;--success:#218838;--danger:#c82333}
+*{box-sizing:border-box}body{margin:0;background:var(--light);color:var(--text);font-family:Segoe UI,Tahoma,Arial,sans-serif;padding-bottom:74px}button,input,select,textarea{font:inherit}button{cursor:pointer}
+header{background:#fff;border-bottom:1px solid var(--border);padding:13px max(5%,calc((100% - 1200px)/2));display:flex;justify-content:space-between;align-items:center;gap:14px;position:sticky;top:0;z-index:20}
+.logo{font-size:25px;font-weight:800;color:var(--primary);letter-spacing:.4px}.top-controls{display:flex;gap:10px;align-items:center}.btn-admin-toggle,.btn-primary{background:var(--dark);color:#fff;border:0;padding:10px 15px;border-radius:7px;font-weight:650}.btn-admin-toggle:hover{opacity:.9}
+.hero{background:linear-gradient(135deg,#1e1e24,#41414c);color:#fff;padding:42px 18px;text-align:center}.hero h1{font-size:clamp(23px,4vw,34px);margin:0 0 10px}.hero p{color:#d6d6dc;margin:0;line-height:1.5}
+.nav-categories{background:#fff;border-bottom:1px solid var(--border);display:flex;gap:9px;padding:12px max(4%,calc((100% - 1200px)/2));overflow-x:auto;scrollbar-width:thin}
+.cat-btn,.tab-sub-btn{white-space:nowrap;border:1px solid #d8dbe0;background:#fff;color:#50545d;padding:8px 14px;border-radius:22px;font-size:13px}.cat-btn.active,.cat-btn:hover{background:var(--primary);color:#fff;border-color:var(--primary)}
+.main-container{max-width:1200px;margin:0 auto;padding:0 20px}.tabs-sub{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:20px 0 12px}.tabs-list{display:flex;gap:8px}.tab-sub-btn{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;font-weight:650}.tab-sub-btn.active{color:var(--primary);border-bottom-color:var(--primary)}
+.search-box{width:min(100%,290px);padding:10px 12px;border:1px solid #d8dbe0;border-radius:7px;background:#fff}
+.catalogo-container{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px;margin:10px 0 30px}
+.produto-card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;position:relative;min-width:0;transition:transform .18s,box-shadow .18s}
+.produto-card:hover{transform:translateY(-3px);box-shadow:0 7px 20px #0000000d}
+.produto-card img{width:100%;height:180px;object-fit:contain;background:#fafafa;border-radius:6px;margin-bottom:12px}
+.produto-card h3{font-size:15px;line-height:1.35;margin:0 0 8px;min-height:40px;color:#252830}
+.badge-loja{font-size:11px;font-weight:700;background:#eaf3ff;color:#174b85;padding:4px 7px;border-radius:4px;width:max-content;margin-bottom:8px}
+.tag-badge{position:absolute;top:10px;right:10px;font-size:10px;font-weight:800;padding:4px 7px;border-radius:4px;background:#ffc107;color:#252525}
+.precos{margin-top:auto;margin-bottom:12px}.preco-antigo{font-size:12px;color:#9298a2;text-decoration:line-through;margin-bottom:3px}.preco-atual{font-size:20px;font-weight:800;color:var(--primary)}.desconto{font-size:11px;color:var(--success);font-weight:700;margin-left:5px}
+.btn-ver-oferta{display:block;text-align:center;text-decoration:none;background:var(--primary);color:white;padding:10px;border-radius:6px;font-weight:750;font-size:14px}.btn-ver-oferta:hover{background:var(--primary-hover)}
+.sem-ofertas{grid-column:1/-1;text-align:center;padding:55px 15px;color:var(--muted);background:#fff;border:1px dashed #d9dce2;border-radius:10px}.sem-ofertas h3{margin:0 0 8px;color:var(--text)}
+#painel-admin{display:none;background:#fff;border:1px solid var(--border);border-radius:10px;padding:18px;margin:22px 0;box-shadow:0 2px 8px #00000008}
+.painel-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:14px}.painel-header h2{font-size:19px;margin:0}.painel-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn-action{padding:9px 12px;border:0;border-radius:6px;font-size:13px;font-weight:650;color:#fff}.btn-success{background:var(--success)}.btn-dark{background:var(--dark)}.btn-secondary{background:#6c757d}.btn-danger{background:var(--danger)}
+.tabela-container{width:100%;overflow-x:auto;margin-top:14px}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px;min-width:600px}th,td{padding:11px;border-bottom:1px solid var(--border)}th{background:#f1f3f5}
+.table-actions{display:flex;gap:6px}.table-actions button{border:0;border-radius:4px;padding:6px 8px;color:white;font-size:12px}.edit-btn{background:#2367ad}.delete-btn{background:var(--danger)}
+footer{position:fixed;bottom:0;left:0;width:100%;z-index:15;background:#fff;border-top:1px solid var(--border);text-align:center;padding:12px 10px;color:#737985;font-size:11px}
+.modal-overlay{position:fixed;inset:0;background:#0009;z-index:50;display:none;align-items:center;justify-content:center;padding:15px}.modal-overlay.open{display:flex}
+.modal-content{position:relative;background:#fff;border-radius:11px;width:min(100%,540px);max-height:92vh;overflow:auto;padding:24px;box-shadow:0 15px 50px #0003}.modal-content h2{margin:0 35px 18px 0;font-size:20px}.modal-close{position:absolute;right:14px;top:12px;border:0;background:none;font-size:27px;color:#777}
+.form-group{margin-bottom:13px}.form-group label{display:block;font-size:13px;font-weight:700;margin-bottom:5px}.form-control{width:100%;padding:10px 11px;border:1px solid #ccd1d8;border-radius:6px;font-size:14px;background:#fff}.form-control:focus,.search-box:focus{outline:2px solid #ff450044;border-color:var(--primary)}.form-row{display:flex;gap:10px}.form-row>.form-group{flex:1;min-width:0}.checkbox-group{display:flex;gap:15px;flex-wrap:wrap;margin:12px 0}.checkbox-item{display:flex;align-items:center;gap:6px;font-size:13px}.btn-submit{width:100%;background:var(--primary);color:#fff;border:0;border-radius:6px;padding:11px;font-weight:750}
+.help-text{font-size:11px;color:var(--muted);line-height:1.45;margin:8px 0}.notice{background:#fff7e6;border:1px solid #ffe0a3;color:#654b16;padding:10px;border-radius:7px;font-size:12px;line-height:1.45;margin:12px 0}
+.toast{position:fixed;right:18px;bottom:85px;background:#222;color:#fff;padding:12px 16px;border-radius:7px;z-index:100;box-shadow:0 4px 15px #0003;display:none;max-width:min(90vw,380px)}
+@media(max-width:600px){header{padding:12px 15px}.logo{font-size:21px}.btn-admin-toggle{font-size:12px;padding:9px 10px}.hero{padding:32px 16px}.main-container{padding:0 13px}.catalogo-container{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.produto-card{padding:10px}.produto-card img{height:135px}.produto-card h3{font-size:13px}.preco-atual{font-size:17px}.btn-ver-oferta{font-size:12px;padding:9px}.form-row{display:block}.tabs-sub{align-items:stretch}.search-box{width:100%}.modal-content{padding:20px 16px}}
+@media(max-width:360px){.catalogo-container{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
+<header>
+  <div class="logo">🔥 TOGNET</div>
+  <div class="top-controls"><button class="btn-admin-toggle" id="btn-toggle-admin" type="button">Gerenciar Vitrine</button></div>
+</header>
+<section class="hero">
+  <h1>Encontre as melhores ofertas em um só lugar</h1>
+  <p>Produtos selecionados em lojas confiáveis, com links diretos para as ofertas.</p>
+</section>
+<nav class="nav-categories" aria-label="Categorias">
+  <button class="cat-btn active" data-category="Geral">Todas as Categorias</button>
+  <button class="cat-btn" data-category="Beleza e Saúde">Beleza e Saúde</button>
+  <button class="cat-btn" data-category="Eletrônicos">Eletrônicos</button>
+  <button class="cat-btn" data-category="Casa e Cozinha">Casa e Cozinha</button>
+  <button class="cat-btn" data-category="Moda e Acessórios">Moda e Acessórios</button>
+  <button class="cat-btn" data-category="Esporte e Lazer">Esporte e Lazer</button>
+</nav>
+<main class="main-container">
+  <section id="painel-admin" aria-label="Painel administrativo">
+    <div class="painel-header">
+      <h2>Painel Administrativo TOGNET</h2>
+      <div class="painel-actions">
+        <button class="btn-action btn-success" id="btn-new">+ Novo Produto</button>
+        <button class="btn-action btn-dark" id="btn-export">Backup JSON</button>
+        <button class="btn-action btn-dark" id="btn-import">Restaurar JSON</button>
+        <button class="btn-action btn-secondary" id="btn-logout">Sair</button>
+      </div>
+    </div>
+    <div class="tabela-container"><table>
+      <thead><tr><th>Produto</th><th>Loja / Categoria</th><th>Preço</th><th>Ações</th></tr></thead>
+      <tbody id="tabela-admin-corpo"></tbody>
+    </table></div>
+    <p class="help-text">Os produtos são salvos neste navegador (LocalStorage). Faça backups regularmente. Para publicar uma vitrine compartilhada entre visitantes/dispositivos, será necessário conectar um banco de dados.</p>
+  </section>
+  <div class="tabs-sub">
+    <div class="tabs-list">
+      <button class="tab-sub-btn active" data-tab="all">Todas as ofertas</button>
+      <button class="tab-sub-btn" data-tab="featured">Destaques</button>
+    </div>
+    <input class="search-box" id="search" type="search" placeholder="Buscar produto..." aria-label="Buscar produto">
+  </div>
+  <section class="catalogo-container" id="catalogo" aria-live="polite"></section>
+</main>
+<footer>© <span id="year"></span> TOGNET — Ofertas e oportunidades. <span>Podemos receber comissão por compras realizadas através de links de afiliados.</span></footer>
 
-    <header>
-        <div class="logo">🔥 TOGNET</div>
-        <div class="top-controls">
-            <button class="btn-admin-toggle" id="btn-toggle-admin" onclick="abrirModalLogin()">Gerenciar Vitrine</button>
-        </div>
-    </header>
+<div class="modal-overlay" id="modal-login" role="dialog" aria-modal="true" aria-labelledby="login-title">
+  <div class="modal-content">
+    <button class="modal-close" data-close aria-label="Fechar">&times;</button>
+    <h2 id="login-title">Acesso administrativo</h2>
+    <form id="form-login">
+      <div class="form-group"><label for="admin-password">Senha</label><input class="form-control" id="admin-password" type="password" required autocomplete="current-password" placeholder="Digite a senha administrativa"></div>
+      <button class="btn-submit" type="submit">Entrar</button>
+    </form>
+    <div class="notice"><strong>Importante:</strong> esta senha é apenas uma barreira visual no navegador. Em um site público, a senha e os dados não ficam protegidos de forma segura no HTML/JavaScript. Use autenticação no servidor antes de publicar o painel administrativo.</div>
+  </div>
+</div>
 
-    <section class="hero">
-        <h1>Encontre as melhores ofertas em um só lugar</h1>
-        <p>Produtos selecionados na Shopee, Mercado Livre, Amazon e AliExpress com desconto real.</p>
-    </section>
+<div class="modal-overlay" id="modal-produto" role="dialog" aria-modal="true" aria-labelledby="produto-title">
+  <div class="modal-content">
+    <button class="modal-close" data-close aria-label="Fechar">&times;</button>
+    <h2 id="produto-title">Cadastrar produto</h2>
+    <form id="form-produto">
+      <input type="hidden" id="produto-id">
+      <div class="form-group"><label for="produto-nome">Nome do produto *</label><input class="form-control" id="produto-nome" maxlength="120" required></div>
+      <div class="form-row">
+        <div class="form-group"><label for="produto-loja">Loja *</label><select class="form-control" id="produto-loja" required><option value="">Selecione</option><option>Shopee</option><option>Mercado Livre</option><option>Amazon</option><option>AliExpress</option><option>Outra</option></select></div>
+        <div class="form-group"><label for="produto-categoria">Categoria *</label><select class="form-control" id="produto-categoria" required><option value="">Selecione</option><option>Beleza e Saúde</option><option>Eletrônicos</option><option>Casa e Cozinha</option><option>Moda e Acessórios</option><option>Esporte e Lazer</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label for="produto-preco">Preço atual (R$) *</label><input class="form-control" id="produto-preco" type="number" min="0.01" step="0.01" required placeholder="99,90"></div>
+        <div class="form-group"><label for="produto-antigo">Preço anterior (R$)</label><input class="form-control" id="produto-antigo" type="number" min="0" step="0.01" placeholder="129,90"></div>
+      </div>
+      <div class="form-group"><label for="produto-imagem">URL da imagem</label><input class="form-control" id="produto-imagem" type="url" placeholder="https://..."></div>
+      <div class="form-group"><label for="produto-link">Link de afiliado/oferta *</label><input class="form-control" id="produto-link" type="url" required placeholder="https://..."></div>
+      <div class="checkbox-group">
+        <label class="checkbox-item"><input id="produto-destaque" type="checkbox"> Destacar produto</label>
+        <label class="checkbox-item"><input id="produto-novidade" type="checkbox"> Marcar como novidade</label>
+      </div>
+      <p class="help-text">Use URLs públicas https:// para imagens e links. Confirme que o endereço é seu link de afiliado correto.</p>
+      <button class="btn-submit" type="submit">Salvar produto</button>
+    </form>
+  </div>
+</div>
+<input id="import-file" type="file" accept="application/json,.json" hidden>
+<div class="toast" id="toast" role="status"></div>
 
-    <nav class="nav-categories">
-        <button class="cat-btn active" onclick="filtrarCategoria('Geral', this)">Todas as Categorias</button>
-        <button class="cat-btn" onclick="filtrarCategoria('Beleza e Saúde', this)">Beleza e Saúde</button>
-        <button class="cat-btn" onclick="filtrarCategoria('Eletrônicos', this)">Eletrônicos</button>
-        <button class="cat-btn" onclick="filtrarCategoria('Casa e Cozinha', this)">Casa e Cozinha</button>
-        <button class="cat-btn" onclick="filtrarCategoria('Moda e Acessórios', this)">Moda e Acessórios</button>
-        <button class="cat-btn" onclick="filtrarCategoria('Esporte e Lazer', this)">Esporte e Lazer</button>
-    </nav>
+<script>
+(() => {
+'use strict';
+const STORAGE_KEY = 'tognet_produtos_v1';
+// Troque a senha abaixo. Isso NÃO é autenticação segura para um site publicado.
+const ADMIN_PASSWORD = 'Tognet@2026';
+const PLACEHOLDER = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="500" height="360"><rect width="100%" height="100%" fill="#f1f2f4"/><text x="50%" y="48%" text-anchor="middle" font-family="Arial" font-size="22" fill="#9298a2">TOGNET</text><text x="50%" y="58%" text-anchor="middle" font-family="Arial" font-size="13" fill="#9298a2">Imagem indisponível</text></svg>');
+const $ = id => document.getElementById(id);
+let produtos = carregarProdutos();
+let categoriaAtual = 'Geral';
+let abaAtual = 'all';
+let adminAtivo = false;
+let toastTimer;
 
-    <main class="main-container">
-        <section id="painel-admin">
-            <div class="painel-header">
-                <h3>Painel Administrativo TOGNET</h3>
-                <div class="painel-actions">
-                    <button class="btn-action btn-success" onclick="abrirModalCadastro()">+ Novo Produto</button>
-                    <button class="btn-action btn-dark" onclick="exportarJSON()">Backup JSON</button>
-                    <button class="btn-action btn-dark" onclick="importarJSON()">Restaurar JSON</button>
-                    <button class="btn-action" style="background:#6c757d; color:white;" onclick="sairDoPainel()">Sair</button>
-                </div>
-            </div>
-            <div class="tabela-container">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Produto</th>
-                            <th>Loja / Categoria</th>
-                            <th>Preço</th>
-                            <th>Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tabela-admin-corpo"></tbody>
-                </table>
-            </div>
-            <p style="font-size:11px; color:#777; margin-top:10px;">* Modo Local Ativo (LocalStorage). Dados preservados neste navegador.</p>
-        </section>
-
-        <div class="tabs-sub">
+function carregarProdutos(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const data = raw ? JSON.parse(raw) : [];
+    return Array.isArray(data) ? data.filter(validarProduto) : [];
+  } catch(e) { console.warn('Não foi possível carregar produtos:', e); return []; }
+}
+function validarProduto(p){
+  return p && typeof p === 'object' && typeof p.nome === 'string' &&
+    typeof p.link === 'string' && Number.isFinite(Number(p.preco)) &&
+    typeof p.categoria === 'string';
+}
+function salvarProdutos(){
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(produtos)); return true; }
+  catch(e){ mostrarToast('Não foi possível salvar. O armazenamento pode estar cheio.'); return false; }
+}
+function texto(tag, value, className){
+  const el = document.createElement(tag);
+  if(className) el.className = className;
+  el.textContent = value ?? '';
+  return el;
+}
+function urlSegura(value, image=false){
+  try {
+    const u = new URL(value);
+    return (u.protocol === 'https:' || (!image && u.protocol === 'http:')) ? u.href : '';
+  } catch { return ''; }
+}
+function moeda(value){
+  return Number(value).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+}
+function mostrarToast(msg){
+  const t=$('toast'); t.textContent=msg; t.style.display='block';
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.style.display='none',3200);
+}
+function abrirModal(id){ $(id).classList.add('open'); }
+function fecharModais(){ document.querySelectorAll('.modal-overlay').forEach(m=>m.classList.remove('open')); }
+function renderizar(){
+  const area=$('catalogo'); area.replaceChildren();
+  const termo=$('search').value.trim().toLocaleLowerCase('pt-BR');
+  const lista=produtos.filter(p=>{
+    const catOk=categoriaAtual==='Geral'||p.categoria===categoriaAtual;
+    const abaOk=abaAtual==='all'||p.destaque===true;
+    const termoOk=(p.nome+' '+p.loja+' '+p.categoria).toLocaleLowerCase('pt-BR').includes(termo);
+    return catOk&&abaOk&&termoOk;
+  });
+  if(!lista.length){
+    const vazio=texto('div','','sem-ofertas');
+    vazio.append(texto('h3','Nenhuma oferta encontrada'));
+    vazio.append(texto('p',produtos.length?'Tente alterar a categoria ou a busca.':'As ofertas serão exibidas aqui assim que os produtos forem cadastrados.'));
+    if(adminAtivo && !produtos.length){
+      const b=texto('button','Cadastrar primeiro produto'); b.type='button'; b.addEventListener('click',novoProduto); vazio.append(b);
+    }
+    area.append(vazio); return;
+  }
+  lista.forEach(p=>{
+    const card=texto('article','','produto-card');
+    if(p.destaque) card.append(texto('span','DESTAQUE','tag-badge'));
+    else if(p.novidade) card.append(texto('span','NOVIDADE','tag-badge'));
+    const img=document.createElement('img'); img.src=urlSegura(p.imagem,true)||PLACEHOLDER; img.alt=p.nome; img.loading='lazy'; img.onerror=()=>{img.onerror=null;img.src=PLACEHOLDER;}; card.append(img);
+    card.append(texto('span',p.loja||'Loja','badge-loja'));
+    card.append(texto('h3',p.nome));
+    const prices=texto('div','','precos');
+    if(Number(p.precoAntigo)>Number(p.preco)){
+      prices.append(texto('div',moeda(p.precoAntigo),'preco-antigo'));
+    }
+    const current=texto('div',moeda(p.preco),'preco-atual');
+    if(Number(p.precoAntigo)>Number(p.preco)){
+      const discount=Math.round((1-Number(p.preco)/Number(p.precoAntigo))*100);
+      current.append(texto('span',`-${discount}%`,'desconto'));
+    }
+    prices.append(current); card.append(prices);
+    const link=document.createElement('a'); link.className='btn-ver-oferta'; link.textContent='VER OFERTA'; link.href=urlSegura(p.link)||'#';
+    link.target='_blank'; link.rel='noopener noreferrer sponsored'; link.addEventListener('click',e=>{if(link.getAttribute('href')==='#'){e.preventDefault();mostrarToast('Link deste produto inválido.');}});
+    card.append(link); area.append(card);
+  });
+}
+function renderizarTabela(){
+  const body=$('tabela-admin-corpo'); body.replaceChildren();
+  if(!produtos.length){const tr=document.createElement('tr'),td=texto('td','Nenhum produto cadastrado.');td.colSpan=4;tr.append(td);body.append(tr);return;}
+  produtos.forEach(p=>{
+    const tr=document.createElement('tr');
+    tr.append(texto('td',p.nome),texto('td',`${p.loja} / ${p.categoria}`),texto('td',moeda(p.preco)));
+    const td=document.createElement('td'),actions=texto('div','','table-actions');
+    const edit=texto('button','Editar','edit-btn');edit.type='button';edit.addEventListener('click',()=>editarProduto(p.id));
+    const del=texto('button','Excluir','delete-btn');del.type='button';del.addEventListener('click',()=>excluirProduto(p.id));
+    actions.append(edit,del);td.append(actions);tr.append(td);body.append(tr);
+  });
+}
+function atualizar(){renderizar();if(adminAtivo)renderizarTabela();}
+function novoProduto(){
+  $('form-produto').reset();$('produto-id').value='';$('produto-title').textContent='Cadastrar produto';abrirModal('modal-produto');
+}
+function editarProduto(id){
+  const p=produtos.find(x=>x.id===id);if(!p)return;
+  $('produto-id').value=p.id;$('produto-nome').value=p.nome;$('produto-loja').value=p.loja;
+  $('produto-categoria').value=p.categoria;$('produto-preco').value=p.preco;
+  $('produto-antigo').value=p.precoAntigo||'';$('produto-imagem').value=p.imagem||'';
+  $('produto-link').value=p.link;$('produto-destaque').checked=!!p.destaque;$('produto-novidade').checked=!!p.novidade;
+  $('produto-title').textContent='Editar produto';abrirModal('modal-produto');
+}
+function excluirProduto(id){
+  const p=produtos.find(x=>x.id===id);if(!p||!confirm(`Excluir "${p.nome}"?`))return;
+  produtos=produtos.filter(x=>x.id!==id);if(salvarProdutos()){atualizar();mostrarToast('Produto excluído.');}
+}
+function sairDoPainel(){adminAtivo=false;$('painel-admin').style.display='none';$('btn-toggle-admin').textContent='Gerenciar Vitrine';}
+function exportarJSON(){
+  const blob=new Blob([JSON.stringify(produtos,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='tognet-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);mostrarToast('Backup gerado.');
+}
+function importarJSON(){$('import-file').click();}
+$('import-file').addEventListener('change',async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{
+    const data=JSON.parse(await file.text());
+    if(!Array.isArray(data)||!data.every(validarProduto))throw new Error('Formato inválido');
+    if(!confirm(`Restaurar ${data.length} produto(s)? Os produtos atuais serão substituídos.`))return;
+    produtos=data.map(p=>({...p,id:String(p.id||crypto.randomUUID())}));
+    if(salvarProdutos()){atualizar();mostrarToast('Backup restaurado.');}
+  }catch(err){mostrarToast('Arquivo JSON inválido ou incompatível.');}
+  finally{e.target.value='';}
+});
+$('btn-toggle-admin').addEventListener('click',()=>{
+  if(adminAtivo){$('painel-admin').scrollIntoView({behavior:'smooth'});return;}
+  $('form-login').reset();abrirModal('modal-login');
+});
+$('form-login').addEventListener('submit',e=>{
+  e.preventDefault();
+  if($('admin-password').value!==ADMIN_PASSWORD){mostrarToast('Senha incorreta.');$('admin-password').select();return;}
+  adminAtivo=true;fecharModais();$('painel-admin').style.display='block';
+  $('btn-toggle-admin').textContent='Painel Administrativo';renderizarTabela();
+  $('painel-admin').scrollIntoView({behavior:'smooth'});mostrarToast('Painel aberto neste navegador.');
+});
+$('btn-new').addEventListener('click',novoProduto);
+$('btn-export').addEventListener('click',exportarJSON);
+$('btn-import').addEventListener('click',importarJSON);
+$('btn-logout').addEventListener('click',sairDoPainel);
+$('form-produto').addEventListener('submit',e=>{
+  e.preventDefault();
+  const nome=$('produto-nome').value.trim(),loja=$('produto-loja').value,categoria=$('produto-categoria').value;
+  const preco=Number($('produto-preco').value),precoAntigo=$('produto-antigo').value===''?0:Number($('produto-antigo').value);
+  const link=urlSegura($('produto-link').value),imagem=$('produto-imagem').value.trim()?urlSegura($('produto-imagem').value.trim(),true):'';
+  if(!nome||!loja||!categoria||!Number.isFinite(preco)||preco<=0||!link){mostrarToast('Confira os campos obrigatórios e o link https://.');return;}
+  if($('produto-imagem').value.trim()&&!imagem){mostrarToast('A imagem deve usar uma URL https:// válida.');return;}
+  if(!Number.isFinite(precoAntigo)||precoAntigo<0){mostrarToast('Preço anterior inválido.');return;}
+  const id=$('produto-id').value||((crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now()));
+  const produto={id,nome,loja,categoria,preco,precoAntigo,imagem,link,destaque:$('produto-destaque').checked,novidade:$('produto-novidade').checked};
+  const index=produtos.findIndex(p=>p.id===id);if(index>=0)produtos[index]=produto;else produtos.unshift(produto);
+  if(salvarProdutos()){fecharModais();atualizar();mostrarToast(index>=0?'Produto atualizado.':'Produto cadastrado.');}
+});
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',fecharModais));
+document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)fecharModais();}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')fecharModais();});
+document.querySelectorAll('.cat-btn').forEach(b=>b.addEventListener('click',()=>{
+  categoriaAtual=b.dataset.category;document.querySelectorAll('.cat-btn').forEach(x=>x.classList.toggle('active',x===b));renderizar();
+}));
+document.querySelectorAll('.tab-sub-btn').forEach(b=>b.addEventListener('click',()=>{
+  abaAtual=b.dataset.tab;document.querySelectorAll('.tab-sub-btn').forEach(x=>x.classList.toggle('active',x===b));renderizar();
+}));
+$('search').addEventListener('input',renderizar);
+$('year').textContent=new Date().getFullYear();
+renderizar();
+})();
+</script>
+</body>
+</html>
