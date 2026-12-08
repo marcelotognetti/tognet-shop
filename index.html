@@ -1,207 +1,148 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TOGNET — Marketplace de Ofertas</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-body{font-family:Inter,system-ui,sans-serif;background:#f8fafc;color:#0f172a}
-.line-clamp-2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.modal-open{display:flex!important}
-button:disabled{opacity:.5;cursor:not-allowed}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TOGNET — Marketplace de Ofertas</title>
+    <style>
+        /* --- ESTILOS GERAIS DO TOGNET --- */
+        :root {
+            --primary: #ff4500;
+            --primary-hover: #e03d00;
+            --dark: #1e1e24;
+            --light: #f8f9fa;
+            --border: #e9ecef;
+            --text: #333;
+            --success: #28a745;
+            --danger: #dc3545;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--light); color: var(--text); padding-bottom: 60px; }
+        header { background-color: white; border-bottom: 1px solid var(--border); padding: 15px 5%; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+        .logo { font-size: 24px; font-weight: bold; color: var(--primary); display: flex; align-items: center; gap: 5px; }
+        
+        /* Controles Superiores */
+        .top-controls { display: flex; align-items: center; gap: 15px; }
+        .btn-admin-toggle { background: var(--dark); color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-size: 14px; font-weight: 600; }
+        .btn-admin-toggle:hover { opacity: 0.9; }
+        
+        /* Banner e Filtros */
+        .hero { background: linear-gradient(135deg, var(--dark), #3a3a43); color: white; padding: 40px 5%; text-align: center; }
+        .hero h1 { font-size: 28px; margin-bottom: 10px; }
+        .hero p { color: #ccc; font-size: 16px; }
+        
+        .nav-categories { background: white; border-bottom: 1px solid var(--border); display: flex; justify-content: center; gap: 10px; padding: 12px 5%; overflow-x: auto; }
+        .cat-btn { background: none; border: 1px solid #ccc; padding: 6px 15px; border-radius: 20px; cursor: pointer; white-space: nowrap; font-size: 14px; transition: 0.2s; }
+        .cat-btn.active, .cat-btn:hover { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* Abas secundárias */
+        .tabs-sub { display: flex; justify-content: center; gap: 20px; padding: 15px 0 5px 0; font-weight: 600; }
+        .tab-sub-btn { background: none; border: none; padding: 5px 10px; cursor: pointer; color: #666; border-bottom: 2px solid transparent; }
+        .tab-sub-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+        /* Vitrine de Produtos */
+        .main-container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+        .section-title { font-size: 20px; margin-bottom: 20px; border-left: 4px solid var(--primary); padding-left: 10px; }
+        .catalogo-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+        
+        /* Card do Produto */
+        .produto-card { background: white; border: 1px solid var(--border); border-radius: 8px; padding: 15px; display: flex; flex-direction: column; position: relative; transition: transform 0.2s; }
+        .produto-card:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .produto-card img { width: 100%; height: 180px; object-fit: contain; margin-bottom: 12px; background: #fafafa; border-radius: 4px; }
+        .produto-card h4 { font-size: 15px; font-weight: 600; line-height: 1.3; height: 40px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-bottom: 8px; }
+        .badge-loja { font-size: 11px; font-weight: bold; background: #e3f2fd; color: #0d47a1; padding: 2px 6px; border-radius: 4px; width: fit-content; margin-bottom: 8px; }
+        .precos { margin-top: auto; margin-bottom: 12px; }
+        .preco-antigo { font-size: 12px; color: #999; text-decoration: line-through; }
+        .preco-atual { font-size: 18px; font-weight: bold; color: var(--primary); }
+        .btn-ver-oferta { display: block; text-align: center; background: var(--primary); color: white; text-decoration: none; padding: 8px; border-radius: 5px; font-weight: bold; font-size: 14px; }
+        .btn-ver-oferta:hover { background: var(--primary-hover); }
+        .tag-badge { position: absolute; top: 10px; right: 10px; font-size: 10px; font-weight: bold; padding: 3px 6px; border-radius: 4px; color: white; }
+        .tag-destaque { background: #ffc107; color: #212529; }
+
+        /* Mensagem de Vazio */
+        .sem-ofertas { grid-column: 1 / -1; text-align: center; padding: 40px; color: #666; }
+        .sem-ofertas button { background: var(--primary); color: white; border: none; padding: 8px 15px; border-radius: 5px; margin-top: 10px; cursor: pointer; }
+
+        /* --- MODAIS --- */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; justify-content: center; align-items: center; display: none; }
+        .modal-content { background: white; border-radius: 8px; width: 90%; max-width: 500px; padding: 25px; position: relative; max-height: 90vh; overflow-y: auto; }
+        .modal-close { position: absolute; top: 15px; right: 15px; font-size: 20px; cursor: pointer; border: none; background: none; }
+        .modal-content h3 { margin-bottom: 20px; font-size: 18px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+        
+        /* Formulários dentro do Modal */
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+        .form-control { width: 100%; padding: 8px 12px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+        .form-row { display: flex; gap: 10px; }
+        .form-row .form-group { flex: 1; }
+        .checkbox-group { display: flex; gap: 15px; margin: 15px 0; }
+        .checkbox-item { display: flex; align-items: center; gap: 5px; font-size: 13px; }
+        .btn-submit { width: 100%; background: var(--primary); color: white; border: none; padding: 10px; border-radius: 5px; font-weight: bold; cursor: pointer; }
+        .btn-submit:hover { background: var(--primary-hover); }
+
+        /* --- PAINEL ADMINISTRATIVO --- */
+        #painel-admin { display: none; background: white; border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 30px; }
+        .painel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid var(--border); }
+        .painel-actions { display: flex; gap: 10px; }
+        .btn-action { padding: 8px 15px; border-radius: 4px; border: none; font-weight: 600; cursor: pointer; font-size: 13px; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-dark { background: var(--dark); color: white; }
+        .tabela-container { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+        th, td { padding: 12px; border-bottom: 1px solid var(--border); }
+        th { background: #f1f3f5; font-weight: 600; }
+        .btn-delete { background: var(--danger); color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer; font-size: 12px; }
+        
+        footer { text-align: center; padding: 20px; font-size: 12px; color: #777; border-top: 1px solid var(--border); background: white; position: fixed; bottom: 0; width: 100%; }
+    </style>
 </head>
-<body class="min-h-screen flex flex-col">
-<div class="bg-slate-950 text-slate-200 text-xs py-2 px-4 border-b border-slate-800">
- <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-  <div><span class="text-orange-400 font-bold">⚡ Radar de Ofertas:</span> Ofertas selecionadas com redirecionamento para a loja parceira.</div>
-  <div id="adminQuickBar" class="hidden items-center gap-2">
-   <span class="text-emerald-400 font-semibold">● Modo Admin Ativo</span>
-   <button id="quickNew" class="bg-orange-500 hover:bg-orange-600 text-white font-semibold px-3 py-1 rounded-md">+ Novo Produto</button>
-   <button id="quickPanel" class="bg-slate-800 hover:bg-slate-700 text-white px-3 py-1 rounded-md border border-slate-700">Gerenciar Vitrine</button>
-  </div>
- </div>
-</div>
-<header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
- <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
-  <button id="homeBtn" class="flex items-center gap-2.5 text-left">
-   <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center text-white font-extrabold text-xl">🔥</div>
-   <div><span class="text-xl font-extrabold tracking-tight">TOGNET</span><p class="text-[11px] text-slate-500 -mt-0.5">Ofertas &amp; Achados Selecionados</p></div>
-  </button>
-  <div class="flex-1 min-w-[240px] max-w-xl relative">
-   <input id="searchInput" type="text" placeholder="Busque por produto, marca (ex: Creatina, Whey, Fone, Air Fryer)..." class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm">
-   <span class="absolute left-3.5 top-2.5 text-slate-400">🔍</span>
-   <button id="clearSearch" class="hidden absolute right-2.5 top-2 text-slate-400 px-1">✕</button>
-  </div>
-  <button id="favoritesBtn" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 hover:border-orange-300 text-sm font-semibold text-slate-700">♡ Favoritos <span id="favCount" class="px-1.5 py-0.5 text-xs rounded-full bg-orange-100 text-orange-700">0</span></button>
- </div>
- <div class="bg-slate-50 border-t border-slate-200/80">
-  <div class="max-w-7xl mx-auto px-4 py-2.5 flex items-center gap-2 overflow-x-auto text-sm">
-   <button data-tab="all" class="tab-btn px-3.5 py-1.5 rounded-lg font-semibold bg-slate-900 text-white whitespace-nowrap">Catálogo Geral</button>
-   <button data-tab="featured" class="tab-btn px-3.5 py-1.5 rounded-lg text-slate-600 whitespace-nowrap">⚡ Ofertas em Destaque</button>
-   <button data-tab="bestsellers" class="tab-btn px-3.5 py-1.5 rounded-lg text-slate-600 whitespace-nowrap">📈 Mais Vendidos</button>
-   <button data-tab="new" class="tab-btn px-3.5 py-1.5 rounded-lg text-slate-600 whitespace-nowrap">✨ Novidades</button>
-   <span class="text-slate-300 mx-1">|</span>
-   <select id="categorySelect" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs sm:text-sm">
-    <option value="Todas">Todas as Categorias</option><option>Beleza e Saúde</option><option>Eletrônicos</option><option>Casa e Cozinha</option><option>Moda e Acessórios</option><option>Esporte e Lazer</option><option>Geral</option>
-   </select>
-  </div>
- </div>
-</header>
-<section class="bg-gradient-to-br from-slate-950 via-slate-900 to-orange-950 text-white border-b border-slate-800">
- <div class="max-w-7xl mx-auto px-4 py-8 md:py-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-  <div class="lg:col-span-7 space-y-4">
-   <span class="inline-flex px-3 py-1 rounded-full bg-orange-500/20 border border-orange-400/30 text-orange-300 text-xs font-semibold">🔥 Seleção diária com desconto real</span>
-   <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Encontre as melhores ofertas em <span class="text-orange-400">um só lugar</span></h1>
-   <p class="text-slate-300 text-sm sm:text-base max-w-2xl">Produtos selecionados na Shopee, Mercado Livre, Amazon e lojas parceiras. Clique em <strong>Ver Oferta</strong> para acessar a loja parceira.</p>
-   <div class="flex flex-wrap gap-3 pt-1"><a href="#vitrine" class="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">Ver ofertas →</a><button id="heroFeatured" class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-sm">⚡ Ofertas Relâmpago</button></div>
-  </div>
-  <div class="lg:col-span-5 grid grid-cols-2 gap-3">
-   <div class="p-4 rounded-2xl bg-white/5 border border-white/10"><div class="text-orange-400 font-bold text-sm mb-1">🔒 Compra Direta</div><p class="text-xs text-slate-300">Acesso à página da loja parceira.</p></div>
-   <div class="p-4 rounded-2xl bg-white/5 border border-white/10"><div class="text-orange-400 font-bold text-sm mb-1">📦 Envio</div><p class="text-xs text-slate-300">Entrega conforme as condições da loja.</p></div>
-   <div class="p-4 rounded-2xl bg-white/5 border border-white/10"><div class="text-orange-400 font-bold text-sm mb-1">💳 Pagamento</div><p class="text-xs text-slate-300">Condições definidas pelo parceiro.</p></div>
-   <div class="p-4 rounded-2xl bg-white/5 border border-white/10"><div class="text-orange-400 font-bold text-sm mb-1">✅ Favoritos</div><p class="text-xs text-slate-300">Salve ofertas neste navegador.</p></div>
-  </div>
- </div>
-</section>
-<main id="vitrine" class="flex-1 max-w-7xl w-full mx-auto px-4 py-8">
- <div class="flex flex-wrap items-center justify-between gap-2 mb-6"><div><h2 id="catalogHeading" class="text-xl sm:text-2xl font-bold">Catálogo de Ofertas</h2><p id="catalogSubheading" class="text-xs sm:text-sm text-slate-500">Exibindo produtos disponíveis</p></div><span id="resultsCounter" class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-200 text-slate-700">0 itens</span></div>
- <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
- <div id="emptyState" class="hidden text-center py-16 px-4 bg-white rounded-2xl border border-slate-200"><div class="text-4xl mb-3">🛍️</div><h3 class="text-lg font-bold mb-1">Nenhuma oferta encontrada</h3><p class="text-sm text-slate-500 mb-4">Tente limpar os filtros ou voltar ao catálogo completo.</p><button id="resetFilters" class="px-4 py-2 rounded-xl bg-orange-500 text-white font-semibold text-sm">Mostrar tudo</button></div>
-</main>
-<footer class="bg-slate-950 text-slate-400 text-xs py-6 px-4 border-t border-slate-800 mt-auto"><div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3"><p><strong class="text-white">TOGNET</strong> — Vitrine de ofertas e links de afiliados. Preços e estoque sujeitos a alteração.</p><button id="footerAdmin" class="text-slate-500 hover:text-slate-300">🔒 Área Restrita</button></div></footer>
+<body>
 
-<!-- Formulário de produto -->
-<div id="productModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
- <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
-  <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center"><div><h3 id="formTitle" class="text-lg font-bold">Cadastrar oferta</h3><p class="text-xs text-slate-300">Preencha os dados do produto.</p></div><button id="closeProduct" class="text-xl px-2">✕</button></div>
-  <form id="productForm" class="p-6 overflow-y-auto space-y-4">
-   <input type="hidden" id="editId">
-   <div class="p-4 rounded-xl bg-orange-50 border border-orange-200 space-y-2"><label class="block text-xs font-bold uppercase text-orange-900">Link de afiliado *</label><div class="flex flex-col sm:flex-row gap-2"><input id="affiliateUrl" type="url" required placeholder="https://..." class="flex-1 px-3 py-2.5 rounded-xl border border-orange-300 text-sm"><button id="detectStore" type="button" class="px-4 py-2 rounded-xl bg-orange-500 text-white text-sm font-semibold">Identificar Loja</button></div><p id="linkFeedback" class="hidden text-xs text-amber-900"></p></div>
-   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-    <label class="sm:col-span-2 text-xs font-bold text-slate-700">Nome do produto *<input id="productTitle" required class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></label>
-    <label class="text-xs font-bold text-slate-700">Preço atual (R$) *<input id="productPrice" type="number" min="0.01" step="0.01" required class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></label>
-    <label class="text-xs font-bold text-slate-700">Preço original (R$)<input id="originalPrice" type="number" min="0" step="0.01" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></label>
-    <label class="text-xs font-bold text-slate-700">Loja<select id="marketplace" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"><option>Shopee</option><option>Mercado Livre</option><option>Amazon</option><option>AliExpress</option><option>Geral</option></select></label>
-    <label class="text-xs font-bold text-slate-700">Categoria<select id="category" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"><option>Beleza e Saúde</option><option>Eletrônicos</option><option>Casa e Cozinha</option><option>Moda e Acessórios</option><option>Esporte e Lazer</option><option>Geral</option></select></label>
-    <label class="sm:col-span-2 text-xs font-bold text-slate-700">URL da imagem (opcional)<input id="imageUrl" type="url" placeholder="https://..." class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></label>
-    <label class="sm:col-span-2 text-xs font-bold text-slate-700">Descrição (opcional)<textarea id="description" rows="2" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea></label>
-    <div class="sm:col-span-2 flex flex-wrap gap-5 text-xs font-semibold"><label><input id="featured" type="checkbox"> ⚡ Destaque</label><label><input id="bestseller" type="checkbox"> 📈 Mais vendido</label><label><input id="isNew" type="checkbox"> ✨ Novidade</label></div>
-   </div>
-   <div class="pt-4 border-t flex justify-between gap-3"><button id="cancelProduct" type="button" class="px-5 py-2.5 rounded-xl border text-sm font-bold">Cancelar</button><button class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">✓ Salvar na Vitrine</button></div>
-  </form>
- </div>
-</div>
+    <!-- CABEÇALHO -->
+    <header>
+        <div class="logo">🔥 TOGNET</div>
+        <div class="top-controls">
+            <button class="btn-admin-toggle" id="btn-toggle-admin" onclick="abrirModalLogin()">Gerenciar Vitrine</button>
+        </div>
+    </header>
 
-<!-- Painel administrativo no estilo da tela enviada -->
-<div id="adminModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 p-3 sm:p-6">
- <section class="w-full h-full max-w-[1500px] bg-slate-950 text-slate-100 flex flex-col gap-6 overflow-y-auto p-3 sm:p-6">
-  <div id="adminLogin" class="m-auto w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
-   <div class="text-center"><h3 class="text-lg font-bold">Painel Administrativo TOGNET</h3><p class="text-xs text-slate-400 mt-1">Entre para gerenciar sua vitrine de ofertas</p></div>
-   <label class="block text-xs font-semibold text-slate-400 uppercase">Senha do administrador<input id="adminPassword" type="password" autocomplete="current-password" placeholder="Senha" class="mt-2 w-full bg-slate-950 border border-slate-700 rounded-xl p-3.5 text-white text-sm"></label>
-   <p id="loginError" class="hidden text-sm text-red-400">Senha incorreta. Tente novamente.</p>
-   <div class="flex gap-3"><button id="cancelLogin" class="flex-1 bg-slate-800 text-slate-300 py-3 rounded-xl text-xs">Voltar à loja</button><button id="loginButton" class="flex-1 bg-gradient-to-r from-orange-600 to-amber-600 text-white font-bold py-3 rounded-xl text-xs">Entrar no Painel</button></div>
-  </div>
-  <div id="adminDashboard" class="hidden flex-col gap-6">
-   <div class="w-full flex justify-between items-center border-b border-slate-800 pb-4 gap-3">
-    <button id="adminNew" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-6 py-3 rounded-xl shadow-lg text-sm flex items-center gap-2"><span>+</span> Novo Produto / Link</button>
-    <button id="logoutAdmin" class="text-xs text-slate-400 hover:text-slate-200 bg-slate-900 border border-slate-800 px-3 py-2 rounded-lg">Sair do Painel ×</button>
-   </div>
-   <div class="w-full bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
-    <div class="overflow-x-auto"><table class="w-full min-w-[760px] border-collapse text-left text-sm">
-     <thead><tr class="bg-slate-800/50 border-b border-slate-800 text-slate-400 font-semibold uppercase tracking-wider text-xs"><th class="px-6 py-4">Produto</th><th class="px-6 py-4">Loja / Categoria</th><th class="px-6 py-4">Preço</th><th class="px-6 py-4 text-center">Ações</th></tr></thead>
-     <tbody id="adminTableBody" class="divide-y divide-slate-800/60 bg-slate-900/40"></tbody>
-    </table></div>
-   </div>
-   <div class="flex flex-wrap gap-3"><button id="exportJson" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-4 py-2 rounded-lg text-xs">Backup JSON</button><label class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-4 py-2 rounded-lg text-xs cursor-pointer">Restaurar JSON<input id="importJson" type="file" accept="application/json" class="hidden"></label></div>
-   <p class="text-xs text-slate-500">Os dados ficam salvos somente neste navegador (GitHub Pages não possui banco de dados). Para compartilhar alterações entre dispositivos será necessária integração com um banco online.</p>
-  </div>
- </section>
-</div>
+    <!-- HERO / BANNER -->
+    <section class="hero">
+        <h1>Encontre as melhores ofertas em um só lugar</h1>
+        <p>Produtos selecionados na Shopee, Mercado Livre, Amazon e AliExpress com desconto real.</p>
+    </section>
 
-<script>
-(() => {
-'use strict';
-const STORAGE_PRODUCTS='tognet_products_v2', STORAGE_FAVS='tognet_favorites_v2';
-// ATENÇÃO: em hospedagem estática esta senha fica visível no código-fonte.
-// Use apenas como bloqueio visual de testes. Para produção, implemente autenticação no servidor.
-const ADMIN_PASSWORD='E6vfnSvd2mb5*';
-const INITIAL_CATALOG=[
-{id:'prod-creatina-01',title:'Creatina Monohidratada 300g Pura — Suplemento Alimentar',price:64.90,originalPrice:89.90,marketplace:'Shopee',category:'Beleza e Saúde',image:'',description:'Oferta de exemplo. Confirme preço e disponibilidade na loja.',affiliateUrl:'https://s.shopee.com.br/5AuPnkW0Oo',featured:true,bestseller:true,new:false},
-{id:'prod-fone-02',title:'Fone de Ouvido Sem Fio Bluetooth TWS Cancelamento de Ruído',price:119,originalPrice:169,marketplace:'Mercado Livre',category:'Eletrônicos',image:'',description:'Áudio estéreo, estojo de carregamento e compatível com Android e iOS.',affiliateUrl:'https://www.mercadolivre.com.br',featured:true,bestseller:false,new:true},
-{id:'prod-airfryer-03',title:'Fritadeira Elétrica Air Fryer 4L Antiaderente 127V/220V',price:279.90,originalPrice:349,marketplace:'Amazon',category:'Casa e Cozinha',image:'',description:'Prepare refeições rápidas com timer e controle de temperatura.',affiliateUrl:'https://www.amazon.com.br',featured:false,bestseller:true,new:true}
-];
-const $=id=>document.getElementById(id);
-const safeRead=(key,fallback)=>{try{const v=JSON.parse(localStorage.getItem(key));return Array.isArray(v)?v:fallback}catch{return fallback}};
-let products=safeRead(STORAGE_PRODUCTS,INITIAL_CATALOG).map(p=>({...p}));
-let favorites=safeRead(STORAGE_FAVS,[]);
-let activeTab='all',activeCategory='Todas',query='',onlyFavorites=false,isAdmin=false;
-const money=v=>Number(v)>0?Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'A conferir';
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const save=()=>{localStorage.setItem(STORAGE_PRODUCTS,JSON.stringify(products));};
-const saveFav=()=>localStorage.setItem(STORAGE_FAVS,JSON.stringify(favorites));
-const show=(el)=>{el.classList.remove('hidden');el.classList.add('modal-open')};
-const hide=(el)=>{el.classList.add('hidden');el.classList.remove('modal-open')};
-function render(){
- let list=products.filter(p=>(activeCategory==='Todas'||p.category===activeCategory)&&(!query||`${p.title} ${p.marketplace} ${p.category} ${p.description||''}`.toLowerCase().includes(query))&&(!onlyFavorites||favorites.includes(p.id)));
- if(activeTab==='featured')list=list.filter(p=>p.featured);
- if(activeTab==='bestsellers')list=list.filter(p=>p.bestseller);
- if(activeTab==='new')list=list.filter(p=>p.new);
- $('catalogHeading').textContent=onlyFavorites?'Meus Favoritos':({all:'Catálogo de Ofertas',featured:'Ofertas em Destaque',bestsellers:'Mais Vendidos',new:'Novidades'}[activeTab]);
- $('catalogSubheading').textContent=`Exibindo ${list.length} produto(s)`;
- $('resultsCounter').textContent=`${list.length} itens`;
- $('favCount').textContent=favorites.length;
- $('productsGrid').innerHTML=list.map(p=>`<article class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col hover:shadow-md transition">
-  <div class="h-44 bg-gradient-to-br from-slate-100 to-slate-200 relative flex items-center justify-center">${p.image?`<img src="${esc(p.image)}" alt="${esc(p.title)}" class="w-full h-full object-contain" onerror="this.remove()">`:'<span class="text-5xl">🛍️</span>'}
-   <button data-fav="${esc(p.id)}" aria-label="Favoritar" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white shadow text-xl">${favorites.includes(p.id)?'❤️':'♡'}</button>
-   ${p.featured?'<span class="absolute top-3 left-3 bg-orange-500 text-white text-[10px] font-bold px-2 py-1 rounded-full">⚡ DESTAQUE</span>':''}
-  </div><div class="p-4 flex flex-col flex-1"><p class="text-[10px] uppercase tracking-wide text-slate-500 font-bold">${esc(p.marketplace)} • ${esc(p.category)}</p><h3 class="font-bold text-sm text-slate-900 mt-2 line-clamp-2 min-h-10">${esc(p.title)}</h3><p class="text-xs text-slate-500 mt-2 line-clamp-2">${esc(p.description||'')}</p><div class="mt-auto pt-4"><div class="flex items-center gap-2">${p.originalPrice?`<span class="text-xs text-slate-400 line-through">${money(p.originalPrice)}</span>`:''}<strong class="text-xl text-emerald-600">${money(p.price)}</strong></div><a href="${esc(p.affiliateUrl)}" target="_blank" rel="noopener noreferrer" class="block text-center mt-3 bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm rounded-xl py-2.5">Ver Oferta →</a></div></div></article>`).join('');
- $('emptyState').classList.toggle('hidden',list.length!==0);
-}
-function renderAdmin(){
- $('adminTableBody').innerHTML=products.length?products.map(p=>`<tr class="hover:bg-slate-800/30 transition-colors">
- <td class="px-6 py-4 font-medium text-slate-200"><div class="font-semibold">${esc(p.title)}</div><a href="${esc(p.affiliateUrl)}" target="_blank" rel="noopener" class="text-xs text-blue-400 block truncate max-w-xs">${esc(p.affiliateUrl)}</a></td>
- <td class="px-6 py-4 text-slate-400">${esc(p.marketplace)} • ${esc(p.category)}</td><td class="px-6 py-4 font-bold text-emerald-400">${money(p.price)}</td>
- <td class="px-6 py-4"><div class="flex justify-center gap-3"><button data-edit="${esc(p.id)}" class="text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg border border-slate-700">Editar</button><button data-delete="${esc(p.id)}" class="text-xs font-semibold bg-red-950/40 hover:bg-red-900/60 text-red-400 px-3 py-1.5 rounded-lg border border-red-900/50">Excluir</button></div></td></tr>`).join(''):'<tr><td colspan="4" class="px-6 py-8 text-center text-slate-400">Nenhum produto cadastrado.</td></tr>';
-}
-function openAdmin(){show($('adminModal'));$('adminPassword').value='';$('loginError').classList.add('hidden');$('adminLogin').classList.remove('hidden');$('adminDashboard').classList.add('hidden');}
-function enterAdmin(){if($('adminPassword').value!==ADMIN_PASSWORD){$('loginError').classList.remove('hidden');return}isAdmin=true;$('adminLogin').classList.add('hidden');$('adminDashboard').classList.remove('hidden');$('adminDashboard').classList.add('flex');$('adminQuickBar').classList.remove('hidden');$('adminQuickBar').classList.add('flex');renderAdmin();}
-function closeAdmin(){hide($('adminModal'));isAdmin=false;$('adminQuickBar').classList.add('hidden');$('adminQuickBar').classList.remove('flex');}
-function openProduct(p=null){
- $('productForm').reset();$('editId').value=p?.id||'';$('formTitle').textContent=p?'Editar produto':'Cadastrar novo produto';
- $('affiliateUrl').value=p?.affiliateUrl||'';$('productTitle').value=p?.title||'';$('productPrice').value=p?.price??'';$('originalPrice').value=p?.originalPrice??'';$('marketplace').value=p?.marketplace||'Shopee';$('category').value=p?.category||'Beleza e Saúde';$('imageUrl').value=p?.image||'';$('description').value=p?.description||'';$('featured').checked=!!p?.featured;$('bestseller').checked=!!p?.bestseller;$('isNew').checked=!!p?.new;$('linkFeedback').classList.add('hidden');show($('productModal'));
-}
-function detectStore(url){let u=url.toLowerCase();if(u.includes('shopee'))return'Shopee';if(u.includes('mercadolivre')||u.includes('meli.la'))return'Mercado Livre';if(u.includes('amazon'))return'Amazon';if(u.includes('aliexpress'))return'AliExpress';return'Geral'}
-$('productForm').addEventListener('submit',e=>{
- e.preventDefault();const id=$('editId').value||`prod-${Date.now()}`;
- const item={id,title:$('productTitle').value.trim(),price:Number($('productPrice').value),originalPrice:Number($('originalPrice').value)||null,marketplace:$('marketplace').value,category:$('category').value,image:$('imageUrl').value.trim(),description:$('description').value.trim(),affiliateUrl:$('affiliateUrl').value.trim(),featured:$('featured').checked,bestseller:$('bestseller').checked,new:$('isNew').checked};
- if(!/^https?:\/\//i.test(item.affiliateUrl)){alert('Informe um link iniciado por http:// ou https://');return}
- const idx=products.findIndex(p=>p.id===id);if(idx>=0)products[idx]=item;else products.unshift(item);
- save();render();renderAdmin();hide($('productModal'));
-});
-$('detectStore').addEventListener('click',()=>{const store=detectStore($('affiliateUrl').value);$('marketplace').value=store;$('linkFeedback').textContent=`Loja identificada: ${store}`;$('linkFeedback').classList.remove('hidden')});
-$('closeProduct').onclick=$('cancelProduct').onclick=()=>hide($('productModal'));
-$('adminNew').onclick=$('quickNew').onclick=()=>{hide($('adminModal'));openProduct()};
-$('quickPanel').onclick=()=>{show($('adminModal'));$('adminLogin').classList.add('hidden');$('adminDashboard').classList.remove('hidden');$('adminDashboard').classList.add('flex');renderAdmin()};
-$('footerAdmin').onclick=openAdmin;$('loginButton').onclick=enterAdmin;$('adminPassword').addEventListener('keydown',e=>{if(e.key==='Enter')enterAdmin()});
-$('cancelLogin').onclick=closeAdmin;$('logoutAdmin').onclick=closeAdmin;
-$('adminTableBody').addEventListener('click',e=>{const edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]');if(edit){const p=products.find(x=>x.id===edit.dataset.edit);if(p){hide($('adminModal'));openProduct(p)}}if(del&&confirm('Deseja excluir este produto da vitrine?')){products=products.filter(p=>p.id!==del.dataset.delete);favorites=favorites.filter(id=>id!==del.dataset.delete);save();saveFav();render();renderAdmin()}});
-$('exportJson').onclick=()=>{const blob=new Blob([JSON.stringify(products,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tognet-backup.json';a.click();URL.revokeObjectURL(url)};
-$('importJson').onchange=e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!Array.isArray(data))throw 0;products=data;save();render();renderAdmin();alert('Backup restaurado!')}catch{alert('Arquivo JSON inválido.')}e.target.value=''};reader.readAsText(file)};
-$('productsGrid').addEventListener('click',e=>{const b=e.target.closest('[data-fav]');if(!b)return;const id=b.dataset.fav;favorites.includes(id)?favorites=favorites.filter(x=>x!==id):favorites.push(id);saveFav();render()});
-document.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>{onlyFavorites=false;activeTab=b.dataset.tab;document.querySelectorAll('.tab-btn').forEach(x=>x.className='tab-btn px-3.5 py-1.5 rounded-lg text-slate-600 whitespace-nowrap');b.className='tab-btn px-3.5 py-1.5 rounded-lg font-semibold bg-slate-900 text-white whitespace-nowrap';render()}));
-$('heroFeatured').onclick=()=>{onlyFavorites=false;activeTab='featured';render();$('vitrine').scrollIntoView({behavior:'smooth'})};
-$('categorySelect').onchange=e=>{activeCategory=e.target.value;render()};
-$('searchInput').oninput=e=>{query=e.target.value.trim().toLowerCase();$('clearSearch').classList.toggle('hidden',!query);render()};
-$('clearSearch').onclick=()=>{$('searchInput').value='';query='';$('clearSearch').classList.add('hidden');render()};
-$('favoritesBtn').onclick=()=>{onlyFavorites=!onlyFavorites;activeTab='all';render()};
-function reset(){activeTab='all';activeCategory='Todas';onlyFavorites=false;query='';$('searchInput').value='';$('categorySelect').value='Todas';$('clearSearch').classList.add('hidden');document.querySelector('[data-tab="all"]').click()}
-$('resetFilters').onclick=reset;$('homeBtn').onclick=reset;
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){hide($('productModal'));closeAdmin()}});
-render();
-})();
-</script>
-</body>
-</html>
+    <!-- NAVEGAÇÃO DE CATEGORIAS -->
+    <nav class="nav-categories">
+        <button class="cat-btn active" onclick="filtrarCategoria('Geral', this)">Todas as Categorias</button>
+        <button class="cat-btn" onclick="filtrarCategoria('Beleza e Saúde', this)">Beleza e Saúde</button>
+        <button class="cat-btn" onclick="filtrarCategoria('Eletrônicos', this)">Eletrônicos</button>
+        <button class="cat-btn" onclick="filtrarCategoria('Casa e Cozinha', this)">Casa e Cozinha</button>
+        <button class="cat-btn" onclick="filtrarCategoria('Moda e Acessórios', this)">Moda e Acessórios</button>
+        <button class="cat-btn" onclick="filtrarCategoria('Esporte e Lazer', this)">Esporte e Lazer</button>
+    </nav>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="main-container">
+        
+        <!-- PAINEL ADMINISTRATIVO (OCULTO POR PADRÃO) -->
+        <section id="painel-admin">
+            <div class="painel-header">
+                <h3>Painel Administrativo TOGNET</h3>
+                <div class="painel-actions">
+                    <button class="btn-action btn-success" onclick="abrirModalCadastro()">+ Novo Produto</button>
+                    <button class="btn-action btn-dark" onclick="exportarJSON()">Backup JSON</button>
+                    <button class="btn-action btn-dark" onclick="importarJSON()">Restaurar JSON</button>
+                    <button class="btn-action" style="background:#6c757d; color:white;" onclick="sairDoPainel()">Sair</button>
+                </div>
+            </div>
+            <div class="tabela-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Produto</th>
+                            <th>Loja / Categoria</th>
+                            <th>Preço</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
