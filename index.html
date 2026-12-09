@@ -4,13 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#ff4500">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23fff%22/%3E%3Cpath d=%22M18 24h28l-2.5 29h-23L18 24Z%22 fill=%22%23ff4500%22/%3E%3Cpath d=%22M24 25v-7a8 8 0 0 1 16 0v7%22 fill=%22none%22 stroke=%22%231e1e24%22 stroke-width=%224.5%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M25 35v3m14-3v3%22 stroke=%22white%22 stroke-width=%223%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M24 44q8 9 16 0%22 fill=%22none%22 stroke=%22white%22 stroke-width=%223%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
 <meta name="description" content="TOGNET — ofertas e produtos selecionados em um só lugar.">
 <title>TOGNET — Marketplace de Ofertas</title>
 <style>
 :root{--primary:#ff4500;--primary-hover:#df3d00;--dark:#1e1e24;--light:#f7f8fa;--border:#e7e9ed;--text:#30323a;--muted:#707783;--success:#218838;--danger:#c82333}
 *{box-sizing:border-box}body{margin:0;background:var(--light);color:var(--text);font-family:Segoe UI,Tahoma,Arial,sans-serif;padding-bottom:74px}button,input,select,textarea{font:inherit}button{cursor:pointer}
 header{background:#fff;border-bottom:1px solid var(--border);padding:13px max(5%,calc((100% - 1200px)/2));display:flex;justify-content:space-between;align-items:center;gap:14px;position:sticky;top:0;z-index:20}
-.logo{font-size:25px;font-weight:800;color:var(--primary);letter-spacing:.4px}.top-controls{display:flex;gap:10px;align-items:center}.btn-admin-toggle,.btn-primary{background:var(--dark);color:#fff;border:0;padding:10px 15px;border-radius:7px;font-weight:650}.btn-admin-toggle:hover{opacity:.9}
+.logo{display:flex;align-items:center;gap:9px;font-size:25px;font-weight:800;letter-spacing:.6px}.logo-icon{width:36px;height:36px;flex:0 0 36px;display:block}.logo-word{line-height:1;color:var(--primary)}.logo-word .logo-g{color:#1e1e24}.top-controls{display:flex;gap:10px;align-items:center}.btn-admin-toggle,.btn-primary{background:var(--dark);color:#fff;border:0;padding:10px 15px;border-radius:7px;font-weight:650}.btn-admin-toggle:hover{opacity:.9}
 .hero{background:linear-gradient(135deg,#1e1e24,#41414c);color:#fff;padding:42px 18px;text-align:center}.hero h1{font-size:clamp(23px,4vw,34px);margin:0 0 10px}.hero p{color:#d6d6dc;margin:0;line-height:1.5}
 .nav-categories{background:#fff;border-bottom:1px solid var(--border);display:flex;gap:9px;padding:12px max(4%,calc((100% - 1200px)/2));overflow-x:auto;scrollbar-width:thin}
 .cat-btn,.tab-sub-btn{white-space:nowrap;border:1px solid #d8dbe0;background:#fff;color:#50545d;padding:8px 14px;border-radius:22px;font-size:13px}.cat-btn.active,.cat-btn:hover{background:var(--primary);color:#fff;border-color:var(--primary)}
@@ -43,7 +44,15 @@ footer{position:fixed;bottom:0;left:0;width:100%;z-index:15;background:#fff;bord
 </head>
 <body>
 <header>
-  <div class="logo">🔥 TOGNET</div>
+  <a class="logo" href="#" aria-label="TOGNET — página inicial" style="text-decoration:none">
+    <svg class="logo-icon" viewBox="0 0 64 64" role="img" aria-label="Sacola sorridente TOGNET">
+      <path d="M12 23h40l-3.5 35h-33L12 23Z" fill="#ff4500"/>
+      <path d="M23 25v-7a9 9 0 0 1 18 0v7" fill="none" stroke="#1e1e24" stroke-width="5" stroke-linecap="round"/>
+      <path d="M25 35v4m14-4v4" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+      <path d="M24 45 Q32 54 40 45" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+    </svg>
+    <span class="logo-word">TO<span class="logo-g">G</span>NET</span>
+  </a>
   <div class="top-controls"><button class="btn-admin-toggle" id="btn-toggle-admin" type="button">Gerenciar Vitrine</button></div>
 </header>
 <section class="hero">
@@ -91,7 +100,7 @@ footer{position:fixed;bottom:0;left:0;width:100%;z-index:15;background:#fff;bord
     <button class="modal-close" data-close aria-label="Fechar">&times;</button>
     <h2 id="login-title">Acesso administrativo</h2>
     <form id="form-login">
-      <div class="form-group"><label for="E6vfnSvd2mb5*">Senha</label><input class="form-control" id="admin-password" type="password" required autocomplete="current-password" placeholder="Digite a senha administrativa"></div>
+      <div class="form-group"><label for="admin-password">Senha</label><input class="form-control" id="admin-password" type="password" required autocomplete="current-password" placeholder="Digite a senha administrativa"></div>
       <button class="btn-submit" type="submit">Entrar</button>
     </form>
     <div class="notice"><strong>Importante:</strong> esta senha é apenas uma barreira visual no navegador. Em um site público, a senha e os dados não ficam protegidos de forma segura no HTML/JavaScript. Use autenticação no servidor antes de publicar o painel administrativo.</div>
