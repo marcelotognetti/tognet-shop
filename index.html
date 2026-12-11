@@ -75,14 +75,14 @@ footer{position:fixed;bottom:0;left:0;width:100%;z-index:15;background:#fff;bord
         <button class="btn-action btn-success" id="btn-new" type="button" onclick="window.tognetAbrirCadastro && window.tognetAbrirCadastro()">+ Novo Produto</button>
         <button class="btn-action btn-dark" id="btn-export">Backup JSON</button>
         <button class="btn-action btn-dark" id="btn-import">Restaurar JSON</button>
-        <button class="btn-action btn-secondary" id="btn-logout">Sair</button>
+        <button class="btn-action btn-danger" id="btn-logout" type="button">Sair</button>
       </div>
     </div>
     <div class="tabela-container"><table>
       <thead><tr><th>Produto</th><th>Loja / Categoria</th><th>Preço</th><th>Ações</th></tr></thead>
       <tbody id="tabela-admin-corpo"></tbody>
     </table></div>
-    <p class="help-text">Os produtos são salvos neste navegador (LocalStorage). Faça backups regularmente. Para publicar uma vitrine compartilhada entre visitantes/dispositivos, será necessário conectar um banco de dados.</p>
+    <p class="help-text">Os produtos são armazenados no banco de dados TOGNET e ficam disponíveis em diferentes navegadores e dispositivos.</p>
   </section>
   <div class="tabs-sub">
     <div class="tabs-list">
@@ -100,10 +100,11 @@ footer{position:fixed;bottom:0;left:0;width:100%;z-index:15;background:#fff;bord
     <button class="modal-close" data-close aria-label="Fechar">&times;</button>
     <h2 id="login-title">Acesso administrativo</h2>
     <form id="form-login">
-      <div class="form-group"><label for="admin-password">Senha</label><input class="form-control" id="admin-password" type="password" required autocomplete="current-password" placeholder="Digite a senha administrativa"></div>
-      <button class="btn-submit" type="submit">Entrar</button>
+      <div class="form-group"><label for="admin-email">E-mail do administrador</label><input class="form-control" id="admin-email" type="email" required autocomplete="username" placeholder="seu@email.com"></div>
+      <div class="form-group"><label for="admin-password">Senha</label><input class="form-control" id="admin-password" type="password" required autocomplete="current-password" placeholder="Digite sua senha"></div>
+      <button class="btn-submit" id="btn-login-submit" type="submit">Entrar</button>
     </form>
-    <div class="notice"><strong>Importante:</strong> esta senha é apenas uma barreira visual no navegador. Em um site público, a senha e os dados não ficam protegidos de forma segura no HTML/JavaScript. Use autenticação no servidor antes de publicar o painel administrativo.</div>
+    <p class="help-text">Acesso protegido pela autenticação do Supabase.</p>
   </div>
 </div>
 
@@ -136,119 +137,81 @@ footer{position:fixed;bottom:0;left:0;width:100%;z-index:15;background:#fff;bord
 <input id="import-file" type="file" accept="application/json,.json" hidden>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (() => {
 'use strict';
+const SUPABASE_URL = 'https://pcsbetvraqcfcatnldtp.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_mjcF1I2g_ZZHz45Y4YVu_w_mI3FFZVx';
+const ADMIN_UID = '75594ce7-30e6-4835-875e-a163dbd9c312';
 const STORAGE_KEY = 'tognet_produtos_v1';
 const DB_NAME = 'tognet_database';
 const DB_STORE = 'dados';
 const DB_KEY = 'produtos';
-// Troque a senha abaixo. Isso NÃO é autenticação segura para um site publicado.
-const ADMIN_PASSWORD = 'Tognet@2026';
 const PLACEHOLDER = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="500" height="360"><rect width="100%" height="100%" fill="#f1f2f4"/><text x="50%" y="48%" text-anchor="middle" font-family="Arial" font-size="22" fill="#9298a2">TOGNET</text><text x="50%" y="58%" text-anchor="middle" font-family="Arial" font-size="13" fill="#9298a2">Imagem indisponível</text></svg>');
 const $ = id => document.getElementById(id);
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 let produtos = [];
 let categoriaAtual = 'Geral';
 let abaAtual = 'all';
 let adminAtivo = false;
+let sessaoAtual = null;
 let toastTimer;
 
-function abrirBanco(){
-  return new Promise((resolve, reject)=>{
-    if(!('indexedDB' in window)){reject(new Error('IndexedDB indisponível'));return;}
-    const request=indexedDB.open(DB_NAME,1);
-    request.onupgradeneeded=()=>{
-      const db=request.result;
-      if(!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
-    };
-    request.onsuccess=()=>resolve(request.result);
-    request.onerror=()=>reject(request.error||new Error('Falha ao abrir banco local'));
-  });
-}
-function lerBackupLocal(){
-  return abrirBanco().then(db=>new Promise((resolve,reject)=>{
-    const tx=db.transaction(DB_STORE,'readonly');
-    const req=tx.objectStore(DB_STORE).get(DB_KEY);
-    req.onsuccess=()=>{db.close();resolve(Array.isArray(req.result)?req.result.filter(validarProduto):null);};
-    req.onerror=()=>{db.close();reject(req.error);};
-  }));
-}
-function gravarBackupLocal(dados){
-  return abrirBanco().then(db=>new Promise((resolve,reject)=>{
-    const tx=db.transaction(DB_STORE,'readwrite');
-    tx.objectStore(DB_STORE).put(dados,DB_KEY);
-    tx.oncomplete=()=>{db.close();resolve(true);};
-    tx.onerror=()=>{db.close();reject(tx.error||new Error('Falha ao gravar backup'));};
-    tx.onabort=()=>{db.close();reject(tx.error||new Error('Gravação cancelada'));};
-  }));
-}
-async function carregarProdutos(){
-  let dadosLocal=null;
-  try {
-    const raw=localStorage.getItem(STORAGE_KEY);
-    if(raw!==null){
-      const parsed=JSON.parse(raw);
-      if(Array.isArray(parsed)) dadosLocal=parsed.filter(validarProduto);
-    }
-  } catch(e){console.warn('LocalStorage indisponível ou inválido:',e);}
-  // Se o LocalStorage estiver vazio ou tiver sido limpo, tenta recuperar a cópia IndexedDB.
-  if(!dadosLocal || dadosLocal.length===0){
-    try {
-      const backup=await lerBackupLocal();
-      if(backup && backup.length){
-        dadosLocal=backup;
-        try{localStorage.setItem(STORAGE_KEY,JSON.stringify(backup));}catch(e){console.warn('Não foi possível restaurar o LocalStorage:',e);}
-        console.info('TOGNET: produtos recuperados do backup local.');
-      }
-    } catch(e){console.warn('Não foi possível ler o backup IndexedDB:',e);}
-  }
-  return dadosLocal || [];
-}
 function validarProduto(p){
   return p && typeof p === 'object' && typeof p.nome === 'string' &&
     typeof p.link === 'string' && Number.isFinite(Number(p.preco)) &&
-    typeof p.categoria === 'string';
-}
-function salvarProdutos(){
-  let salvo=false;
-  try { localStorage.setItem(STORAGE_KEY,JSON.stringify(produtos)); salvo=true; }
-  catch(e){console.warn('Falha ao salvar no LocalStorage:',e);}
-  // Mantém uma segunda cópia no IndexedDB para recuperação em uma próxima abertura.
-  gravarBackupLocal(produtos).catch(e=>console.warn('Falha ao atualizar backup local:',e));
-  if(!salvo) mostrarToast('Não foi possível salvar no armazenamento principal. Verifique as permissões do navegador.');
-  return salvo;
-}
-function texto(tag, value, className){
-  const el = document.createElement(tag);
-  if(className) el.className = className;
-  el.textContent = value ?? '';
-  return el;
+    typeof p.categoria === 'string' && typeof p.loja === 'string';
 }
 function urlSegura(value, image=false){
-  try {
-    const u = new URL(value);
-    return (u.protocol === 'https:' || (!image && u.protocol === 'http:')) ? u.href : '';
-  } catch { return ''; }
+  try { const u = new URL(value); return (u.protocol === 'https:' || (!image && u.protocol === 'http:')) ? u.href : ''; }
+  catch { return ''; }
 }
-function moeda(value){
-  return Number(value).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function moeda(value){return Number(value).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
+function mostrarToast(msg){const t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',3600);}
+function abrirModal(id){const modal=$(id);if(!modal)return;modal.classList.add('open');modal.style.display='flex';modal.setAttribute('aria-hidden','false');}
+function fecharModais(){document.querySelectorAll('.modal-overlay').forEach(m=>{m.classList.remove('open');m.style.display='none';m.setAttribute('aria-hidden','true');});}
+function produtoDoBanco(p){return {id:p.id,nome:p.nome,loja:p.loja,categoria:p.categoria,preco:Number(p.preco),precoAntigo:Number(p.preco_antigo||0),imagem:p.imagem||'',link:p.link,destaque:!!p.destaque,novidade:!!p.novidade};}
+function produtoParaBanco(p){return {nome:p.nome,loja:p.loja,categoria:p.categoria,preco:Number(p.preco),preco_antigo:Number(p.precoAntigo||0),imagem:p.imagem||null,link:p.link,destaque:!!p.destaque,novidade:!!p.novidade};}
+async function buscarProdutos(){
+  const {data,error}=await supabase.from('produtos').select('*').order('created_at',{ascending:false});
+  if(error)throw error;
+  produtos=(data||[]).map(produtoDoBanco);
+  renderizar();
+  if(adminAtivo)renderizarTabela();
 }
-function mostrarToast(msg){
-  const t=$('toast'); t.textContent=msg; t.style.display='block';
-  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.style.display='none',3200);
+function abrirBanco(){return new Promise((resolve,reject)=>{
+  if(!('indexedDB' in window)){reject(new Error('IndexedDB indisponível'));return;}
+  const request=indexedDB.open(DB_NAME,1);
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(DB_STORE))db.createObjectStore(DB_STORE);};
+  request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('Falha no backup local'));
+});}
+async function lerProdutosLocais(){
+  let local=[];
+  try{const raw=localStorage.getItem(STORAGE_KEY);if(raw){const a=JSON.parse(raw);if(Array.isArray(a))local=a.filter(validarProduto);}}catch(e){console.warn('Leitura LocalStorage:',e);}
+  if(!local.length){
+    try{const db=await abrirBanco();local=await new Promise((resolve,reject)=>{const tx=db.transaction(DB_STORE,'readonly');const req=tx.objectStore(DB_STORE).get(DB_KEY);req.onsuccess=()=>resolve(Array.isArray(req.result)?req.result.filter(validarProduto):[]);req.onerror=()=>reject(req.error);tx.oncomplete=()=>db.close();});}catch(e){console.warn('Leitura IndexedDB:',e);}
+  }
+  return local;
 }
-function abrirModal(id){
-  const modal=$(id);
-  if(!modal){ console.error('TOGNET: janela não encontrada:',id); return; }
-  modal.classList.add('open');
-  modal.style.display='flex';
-  modal.setAttribute('aria-hidden','false');
+async function salvarBackupLocal(){
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(produtos));}catch(e){console.warn('Backup LocalStorage:',e);}
+  try{const db=await abrirBanco();await new Promise((resolve,reject)=>{const tx=db.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).put(produtos,DB_KEY);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});db.close();}catch(e){console.warn('Backup IndexedDB:',e);}
 }
-function fecharModais(){
-  document.querySelectorAll('.modal-overlay').forEach(m=>{m.classList.remove('open');m.style.display='none';m.setAttribute('aria-hidden','true');});
+async function oferecerMigracaoLocal(){
+  if(produtos.length)return;
+  const locais=await lerProdutosLocais();
+  if(!locais.length)return;
+  const aceitar=confirm(`Encontramos ${locais.length} produto(s) salvos neste navegador. Deseja importá-los para o banco TOGNET? Os dados locais não serão apagados.`);
+  if(!aceitar)return;
+  const payload=locais.map(produtoParaBanco);
+  const {error}=await supabase.from('produtos').insert(payload);
+  if(error){console.error(error);mostrarToast('Não foi possível importar os produtos antigos: '+error.message);return;}
+  await buscarProdutos();await salvarBackupLocal();mostrarToast(`${locais.length} produto(s) importado(s) para o Supabase.`);
 }
+function texto(tag,value,className){const el=document.createElement(tag);if(className)el.className=className;el.textContent=value??'';return el;}
 function renderizar(){
-  const area=$('catalogo'); area.replaceChildren();
+  const area=$('catalogo');area.replaceChildren();
   const termo=$('search').value.trim().toLocaleLowerCase('pt-BR');
   const lista=produtos.filter(p=>{
     const catOk=categoriaAtual==='Geral'||p.categoria===categoriaAtual;
@@ -256,142 +219,79 @@ function renderizar(){
     const termoOk=(p.nome+' '+p.loja+' '+p.categoria).toLocaleLowerCase('pt-BR').includes(termo);
     return catOk&&abaOk&&termoOk;
   });
-  if(!lista.length){
-    const vazio=texto('div','','sem-ofertas');
-    vazio.append(texto('h3','Nenhuma oferta encontrada'));
-    vazio.append(texto('p',produtos.length?'Tente alterar a categoria ou a busca.':'As ofertas serão exibidas aqui assim que os produtos forem cadastrados.'));
-    if(adminAtivo && !produtos.length){
-      const b=texto('button','Cadastrar primeiro produto'); b.type='button'; b.addEventListener('click',novoProduto); vazio.append(b);
-    }
-    area.append(vazio); return;
-  }
+  if(!lista.length){const vazio=texto('div','','sem-ofertas');vazio.append(texto('h3','Nenhuma oferta encontrada'));vazio.append(texto('p',produtos.length?'Tente alterar a categoria ou a busca.':'As ofertas serão exibidas aqui assim que os produtos forem cadastrados.'));if(adminAtivo&&!produtos.length){const b=texto('button','Cadastrar primeiro produto');b.type='button';b.addEventListener('click',novoProduto);vazio.append(b);}area.append(vazio);return;}
   lista.forEach(p=>{
     const card=texto('article','','produto-card');
-    if(p.destaque) card.append(texto('span','DESTAQUE','tag-badge'));
-    else if(p.novidade) card.append(texto('span','NOVIDADE','tag-badge'));
-    const img=document.createElement('img'); img.src=urlSegura(p.imagem,true)||PLACEHOLDER; img.alt=p.nome; img.loading='lazy'; img.onerror=()=>{img.onerror=null;img.src=PLACEHOLDER;}; card.append(img);
-    card.append(texto('span',p.loja||'Loja','badge-loja'));
-    card.append(texto('h3',p.nome));
-    const prices=texto('div','','precos');
-    if(Number(p.precoAntigo)>Number(p.preco)){
-      prices.append(texto('div',moeda(p.precoAntigo),'preco-antigo'));
-    }
-    const current=texto('div',moeda(p.preco),'preco-atual');
-    if(Number(p.precoAntigo)>Number(p.preco)){
-      const discount=Math.round((1-Number(p.preco)/Number(p.precoAntigo))*100);
-      current.append(texto('span',`-${discount}%`,'desconto'));
-    }
-    prices.append(current); card.append(prices);
-    const link=document.createElement('a'); link.className='btn-ver-oferta'; link.textContent='VER OFERTA'; link.href=urlSegura(p.link)||'#';
-    link.target='_blank'; link.rel='noopener noreferrer sponsored'; link.addEventListener('click',e=>{if(link.getAttribute('href')==='#'){e.preventDefault();mostrarToast('Link deste produto inválido.');}});
-    card.append(link); area.append(card);
+    if(p.destaque)card.append(texto('span','DESTAQUE','tag-badge'));else if(p.novidade)card.append(texto('span','NOVIDADE','tag-badge'));
+    const img=document.createElement('img');img.src=urlSegura(p.imagem,true)||PLACEHOLDER;img.alt=p.nome;img.loading='lazy';img.onerror=()=>{img.onerror=null;img.src=PLACEHOLDER;};card.append(img);
+    card.append(texto('span',p.loja||'Loja','badge-loja'));card.append(texto('h3',p.nome));
+    const prices=texto('div','','precos');if(Number(p.precoAntigo)>Number(p.preco))prices.append(texto('div',moeda(p.precoAntigo),'preco-antigo'));
+    const current=texto('div',moeda(p.preco),'preco-atual');if(Number(p.precoAntigo)>Number(p.preco)){const discount=Math.round((1-Number(p.preco)/Number(p.precoAntigo))*100);current.append(texto('span',`-${discount}%`,'desconto'));}
+    prices.append(current);card.append(prices);
+    const link=document.createElement('a');link.className='btn-ver-oferta';link.textContent='VER OFERTA';link.href=urlSegura(p.link)||'#';link.target='_blank';link.rel='noopener noreferrer sponsored';link.addEventListener('click',e=>{if(link.getAttribute('href')==='#'){e.preventDefault();mostrarToast('Link deste produto inválido.');}});card.append(link);area.append(card);
   });
 }
 function renderizarTabela(){
-  const body=$('tabela-admin-corpo'); body.replaceChildren();
+  const body=$('tabela-admin-corpo');body.replaceChildren();
   if(!produtos.length){const tr=document.createElement('tr'),td=texto('td','Nenhum produto cadastrado.');td.colSpan=4;tr.append(td);body.append(tr);return;}
-  produtos.forEach(p=>{
-    const tr=document.createElement('tr');
-    tr.append(texto('td',p.nome),texto('td',`${p.loja} / ${p.categoria}`),texto('td',moeda(p.preco)));
-    const td=document.createElement('td'),actions=texto('div','','table-actions');
-    const edit=texto('button','Editar','edit-btn');edit.type='button';edit.addEventListener('click',()=>editarProduto(p.id));
-    const del=texto('button','Excluir','delete-btn');del.type='button';del.addEventListener('click',()=>excluirProduto(p.id));
-    actions.append(edit,del);td.append(actions);tr.append(td);body.append(tr);
-  });
+  produtos.forEach(p=>{const tr=document.createElement('tr');tr.append(texto('td',p.nome),texto('td',`${p.loja} / ${p.categoria}`),texto('td',moeda(p.preco)));const td=document.createElement('td'),actions=texto('div','','table-actions');const edit=texto('button','Editar','edit-btn');edit.type='button';edit.addEventListener('click',()=>editarProduto(p.id));const del=texto('button','Excluir','delete-btn');del.type='button';del.addEventListener('click',()=>excluirProduto(p.id));actions.append(edit,del);td.append(actions);tr.append(td);body.append(tr);});
 }
 function atualizar(){renderizar();if(adminAtivo)renderizarTabela();}
-function novoProduto(){
-  const form=$('form-produto');
-  if(!form){ mostrarToast('Não foi possível abrir o cadastro. Recarregue a página.'); return; }
-  form.reset();
-  $('produto-id').value='';
-  $('produto-title').textContent='Cadastrar produto';
-  fecharModais();
-  abrirModal('modal-produto');
-  requestAnimationFrame(()=> $('produto-nome').focus());
-}
-// Disponibiliza a abertura do cadastro também pelo clique direto do botão.
+function novoProduto(){const form=$('form-produto');if(!form){mostrarToast('Não foi possível abrir o cadastro.');return;}form.reset();$('produto-id').value='';$('produto-title').textContent='Cadastrar produto';fecharModais();abrirModal('modal-produto');requestAnimationFrame(()=>$('produto-nome').focus());}
 window.tognetAbrirCadastro=novoProduto;
-function editarProduto(id){
-  const p=produtos.find(x=>x.id===id);if(!p)return;
-  $('produto-id').value=p.id;$('produto-nome').value=p.nome;$('produto-loja').value=p.loja;
-  $('produto-categoria').value=p.categoria;$('produto-preco').value=p.preco;
-  $('produto-antigo').value=p.precoAntigo||'';$('produto-imagem').value=p.imagem||'';
-  $('produto-link').value=p.link;$('produto-destaque').checked=!!p.destaque;$('produto-novidade').checked=!!p.novidade;
-  $('produto-title').textContent='Editar produto';abrirModal('modal-produto');
+function editarProduto(id){const p=produtos.find(x=>x.id===id);if(!p)return;$('produto-id').value=p.id;$('produto-nome').value=p.nome;$('produto-loja').value=p.loja;$('produto-categoria').value=p.categoria;$('produto-preco').value=p.preco;$('produto-antigo').value=p.precoAntigo||'';$('produto-imagem').value=p.imagem||'';$('produto-link').value=p.link;$('produto-destaque').checked=!!p.destaque;$('produto-novidade').checked=!!p.novidade;$('produto-title').textContent='Editar produto';abrirModal('modal-produto');}
+async function excluirProduto(id){const p=produtos.find(x=>x.id===id);if(!p||!confirm(`Excluir "${p.nome}"?`))return;const {error}=await supabase.from('produtos').delete().eq('id',id);if(error){mostrarToast('Erro ao excluir: '+error.message);return;}await buscarProdutos();await salvarBackupLocal();mostrarToast('Produto excluído.');}
+async function sairDoPainel(){
+  const {error}=await supabase.auth.signOut();
+  if(error){mostrarToast('Não foi possível encerrar a sessão: '+error.message);return;}
+  sessaoAtual=null;adminAtivo=false;fecharModais();$('painel-admin').style.display='none';$('btn-toggle-admin').textContent='Gerenciar Vitrine';$('form-login').reset();window.scrollTo({top:0,behavior:'smooth'});mostrarToast('Sessão encerrada.');
 }
-function excluirProduto(id){
-  const p=produtos.find(x=>x.id===id);if(!p||!confirm(`Excluir "${p.nome}"?`))return;
-  produtos=produtos.filter(x=>x.id!==id);if(salvarProdutos()){atualizar();mostrarToast('Produto excluído.');}
-}
-function sairDoPainel(){adminAtivo=false;$('painel-admin').style.display='none';$('btn-toggle-admin').textContent='Gerenciar Vitrine';}
-function exportarJSON(){
-  const blob=new Blob([JSON.stringify(produtos,null,2)],{type:'application/json'});
-  const url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download='tognet-backup-'+new Date().toISOString().slice(0,10)+'.json';
-  document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);mostrarToast('Backup gerado.');
-}
+function exportarJSON(){const blob=new Blob([JSON.stringify(produtos,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='tognet-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);mostrarToast('Backup gerado.');}
 function importarJSON(){$('import-file').click();}
 $('import-file').addEventListener('change',async e=>{
   const file=e.target.files[0];if(!file)return;
+  try{const data=JSON.parse(await file.text());if(!Array.isArray(data)||!data.every(validarProduto))throw new Error('Formato inválido');if(!confirm(`Importar ${data.length} produto(s) para o banco? Os produtos existentes serão mantidos.`))return;const payload=data.map(produtoParaBanco);const {error}=await supabase.from('produtos').insert(payload);if(error)throw error;await buscarProdutos();await salvarBackupLocal();mostrarToast('Produtos importados.');}
+  catch(err){console.error(err);mostrarToast('Falha ao importar JSON: '+(err.message||'arquivo inválido'));}finally{e.target.value='';}
+});
+$('btn-toggle-admin').addEventListener('click',()=>{if(adminAtivo){$('painel-admin').scrollIntoView({behavior:'smooth'});return;}$('form-login').reset();abrirModal('modal-login');});
+$('form-login').addEventListener('submit',async e=>{
+  e.preventDefault();const btn=$('btn-login-submit');btn.disabled=true;btn.textContent='Entrando...';
   try{
-    const data=JSON.parse(await file.text());
-    if(!Array.isArray(data)||!data.every(validarProduto))throw new Error('Formato inválido');
-    if(!confirm(`Restaurar ${data.length} produto(s)? Os produtos atuais serão substituídos.`))return;
-    produtos=data.map(p=>({...p,id:String(p.id||crypto.randomUUID())}));
-    if(salvarProdutos()){atualizar();mostrarToast('Backup restaurado.');}
-  }catch(err){mostrarToast('Arquivo JSON inválido ou incompatível.');}
-  finally{e.target.value='';}
-});
-$('btn-toggle-admin').addEventListener('click',()=>{
-  if(adminAtivo){$('painel-admin').scrollIntoView({behavior:'smooth'});return;}
-  $('form-login').reset();abrirModal('modal-login');
-});
-$('form-login').addEventListener('submit',e=>{
-  e.preventDefault();
-  if($('admin-password').value!==ADMIN_PASSWORD){mostrarToast('Senha incorreta.');$('admin-password').select();return;}
-  adminAtivo=true;fecharModais();$('painel-admin').style.display='block';
-  $('btn-toggle-admin').textContent='Painel Administrativo';renderizarTabela();
-  $('painel-admin').scrollIntoView({behavior:'smooth'});mostrarToast('Painel aberto neste navegador.');
+    const email=$('admin-email').value.trim(),password=$('admin-password').value;
+    const {data,error}=await supabase.auth.signInWithPassword({email,password});
+    if(error)throw error;
+    if(!data.user||data.user.id!==ADMIN_UID){await supabase.auth.signOut();throw new Error('Este usuário não está autorizado como administrador.');}
+    sessaoAtual=data.session;adminAtivo=true;fecharModais();$('painel-admin').style.display='block';$('btn-toggle-admin').textContent='Painel Administrativo';
+    await buscarProdutos();await oferecerMigracaoLocal();renderizarTabela();$('painel-admin').scrollIntoView({behavior:'smooth'});mostrarToast('Login administrativo realizado.');
+  }catch(err){console.error(err);mostrarToast(err.message==='Invalid login credentials'?'E-mail ou senha incorretos.':(err.message||'Falha no login.'));}
+  finally{btn.disabled=false;btn.textContent='Entrar';}
 });
 $('btn-new').addEventListener('click',e=>{e.preventDefault();novoProduto();});
-$('btn-export').addEventListener('click',exportarJSON);
-$('btn-import').addEventListener('click',importarJSON);
-$('btn-logout').addEventListener('click',sairDoPainel);
-$('form-produto').addEventListener('submit',e=>{
-  e.preventDefault();
+$('btn-export').addEventListener('click',exportarJSON);$('btn-import').addEventListener('click',importarJSON);$('btn-logout').addEventListener('click',sairDoPainel);
+$('form-produto').addEventListener('submit',async e=>{
+  e.preventDefault();if(!adminAtivo){mostrarToast('Entre como administrador para salvar.');return;}
   const nome=$('produto-nome').value.trim(),loja=$('produto-loja').value,categoria=$('produto-categoria').value;
   const preco=Number($('produto-preco').value),precoAntigo=$('produto-antigo').value===''?0:Number($('produto-antigo').value);
   const link=urlSegura($('produto-link').value),imagem=$('produto-imagem').value.trim()?urlSegura($('produto-imagem').value.trim(),true):'';
   if(!nome||!loja||!categoria||!Number.isFinite(preco)||preco<=0||!link){mostrarToast('Confira os campos obrigatórios e o link https://.');return;}
   if($('produto-imagem').value.trim()&&!imagem){mostrarToast('A imagem deve usar uma URL https:// válida.');return;}
   if(!Number.isFinite(precoAntigo)||precoAntigo<0){mostrarToast('Preço anterior inválido.');return;}
-  const id=$('produto-id').value||((crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now()));
-  const produto={id,nome,loja,categoria,preco,precoAntigo,imagem,link,destaque:$('produto-destaque').checked,novidade:$('produto-novidade').checked};
-  const index=produtos.findIndex(p=>p.id===id);if(index>=0)produtos[index]=produto;else produtos.unshift(produto);
-  if(salvarProdutos()){fecharModais();atualizar();mostrarToast(index>=0?'Produto atualizado.':'Produto cadastrado.');}
+  const produto={nome,loja,categoria,preco,precoAntigo,imagem,link,destaque:$('produto-destaque').checked,novidade:$('produto-novidade').checked};
+  const id=$('produto-id').value;const query=id?supabase.from('produtos').update(produtoParaBanco(produto)).eq('id',id):supabase.from('produtos').insert(produtoParaBanco(produto));
+  const {error}=await query;if(error){console.error(error);mostrarToast('Erro ao salvar produto: '+error.message);return;}
+  fecharModais();await buscarProdutos();await salvarBackupLocal();mostrarToast(id?'Produto atualizado.':'Produto cadastrado.');
 });
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',fecharModais));
 document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)fecharModais();}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')fecharModais();});
-document.querySelectorAll('.cat-btn').forEach(b=>b.addEventListener('click',()=>{
-  categoriaAtual=b.dataset.category;document.querySelectorAll('.cat-btn').forEach(x=>x.classList.toggle('active',x===b));renderizar();
-}));
-document.querySelectorAll('.tab-sub-btn').forEach(b=>b.addEventListener('click',()=>{
-  abaAtual=b.dataset.tab;document.querySelectorAll('.tab-sub-btn').forEach(x=>x.classList.toggle('active',x===b));renderizar();
-}));
-$('search').addEventListener('input',renderizar);
-$('year').textContent=new Date().getFullYear();
+document.querySelectorAll('.cat-btn').forEach(b=>b.addEventListener('click',()=>{categoriaAtual=b.dataset.category;document.querySelectorAll('.cat-btn').forEach(x=>x.classList.toggle('active',x===b));renderizar();}));
+document.querySelectorAll('.tab-sub-btn').forEach(b=>b.addEventListener('click',()=>{abaAtual=b.dataset.tab;document.querySelectorAll('.tab-sub-btn').forEach(x=>x.classList.toggle('active',x===b));renderizar();}));
+$('search').addEventListener('input',renderizar);$('year').textContent=new Date().getFullYear();
+supabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){sessaoAtual=null;adminAtivo=false;$('painel-admin').style.display='none';$('btn-toggle-admin').textContent='Gerenciar Vitrine';}});
 (async()=>{
-  try {
-    // Solicita ao navegador que preserve os dados deste site quando possível.
-    if(navigator.storage && navigator.storage.persist) await navigator.storage.persist();
-    produtos=await carregarProdutos();
-    // Sincroniza as duas cópias após recuperar os dados.
-    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(produtos));}catch(e){console.warn(e);}
-    gravarBackupLocal(produtos).catch(e=>console.warn('Backup local indisponível:',e));
-  } catch(e){console.error('Erro ao inicializar o armazenamento TOGNET:',e);}
-  renderizar();
+  try{const {data:{session}}=await supabase.auth.getSession();if(session&&session.user&&session.user.id===ADMIN_UID){sessaoAtual=session;adminAtivo=true;$('painel-admin').style.display='block';$('btn-toggle-admin').textContent='Painel Administrativo';}else if(session){await supabase.auth.signOut();}
+    await buscarProdutos();if(adminAtivo){await oferecerMigracaoLocal();renderizarTabela();}
+  }catch(e){console.error('Erro ao carregar produtos do Supabase:',e);mostrarToast('Não foi possível conectar ao banco. Verifique a internet e as configurações.');}
 })();
 })();
 </script>
