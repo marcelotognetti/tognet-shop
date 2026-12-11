@@ -103,6 +103,8 @@ footer{position:fixed;bottom:0;left:0;width:100%;z-index:15;background:#fff;bord
       <div class="form-group"><label for="admin-password">Senha</label><input class="form-control" id="admin-password" type="password" required autocomplete="current-password" placeholder="Digite a senha administrativa"></div>
       <button class="btn-submit" type="submit">Entrar</button>
     </form>
+    <div class="notice"><strong>Importante:</strong> esta senha é apenas uma barreira visual no navegador. Em um site público, a senha e os dados não ficam protegidos de forma segura no HTML/JavaScript. Use autenticação no servidor antes de publicar o painel administrativo.</div>
+  </div>
 </div>
 
 <div class="modal-overlay" id="modal-produto" role="dialog" aria-modal="true" aria-labelledby="produto-title">
@@ -138,22 +140,69 @@ footer{position:fixed;bottom:0;left:0;width:100%;z-index:15;background:#fff;bord
 (() => {
 'use strict';
 const STORAGE_KEY = 'tognet_produtos_v1';
+const DB_NAME = 'tognet_database';
+const DB_STORE = 'dados';
+const DB_KEY = 'produtos';
 // Troque a senha abaixo. Isso NÃO é autenticação segura para um site publicado.
 const ADMIN_PASSWORD = 'Tognet@2026';
 const PLACEHOLDER = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="500" height="360"><rect width="100%" height="100%" fill="#f1f2f4"/><text x="50%" y="48%" text-anchor="middle" font-family="Arial" font-size="22" fill="#9298a2">TOGNET</text><text x="50%" y="58%" text-anchor="middle" font-family="Arial" font-size="13" fill="#9298a2">Imagem indisponível</text></svg>');
 const $ = id => document.getElementById(id);
-let produtos = carregarProdutos();
+let produtos = [];
 let categoriaAtual = 'Geral';
 let abaAtual = 'all';
 let adminAtivo = false;
 let toastTimer;
 
-function carregarProdutos(){
+function abrirBanco(){
+  return new Promise((resolve, reject)=>{
+    if(!('indexedDB' in window)){reject(new Error('IndexedDB indisponível'));return;}
+    const request=indexedDB.open(DB_NAME,1);
+    request.onupgradeneeded=()=>{
+      const db=request.result;
+      if(!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
+    };
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error||new Error('Falha ao abrir banco local'));
+  });
+}
+function lerBackupLocal(){
+  return abrirBanco().then(db=>new Promise((resolve,reject)=>{
+    const tx=db.transaction(DB_STORE,'readonly');
+    const req=tx.objectStore(DB_STORE).get(DB_KEY);
+    req.onsuccess=()=>{db.close();resolve(Array.isArray(req.result)?req.result.filter(validarProduto):null);};
+    req.onerror=()=>{db.close();reject(req.error);};
+  }));
+}
+function gravarBackupLocal(dados){
+  return abrirBanco().then(db=>new Promise((resolve,reject)=>{
+    const tx=db.transaction(DB_STORE,'readwrite');
+    tx.objectStore(DB_STORE).put(dados,DB_KEY);
+    tx.oncomplete=()=>{db.close();resolve(true);};
+    tx.onerror=()=>{db.close();reject(tx.error||new Error('Falha ao gravar backup'));};
+    tx.onabort=()=>{db.close();reject(tx.error||new Error('Gravação cancelada'));};
+  }));
+}
+async function carregarProdutos(){
+  let dadosLocal=null;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    const data = raw ? JSON.parse(raw) : [];
-    return Array.isArray(data) ? data.filter(validarProduto) : [];
-  } catch(e) { console.warn('Não foi possível carregar produtos:', e); return []; }
+    const raw=localStorage.getItem(STORAGE_KEY);
+    if(raw!==null){
+      const parsed=JSON.parse(raw);
+      if(Array.isArray(parsed)) dadosLocal=parsed.filter(validarProduto);
+    }
+  } catch(e){console.warn('LocalStorage indisponível ou inválido:',e);}
+  // Se o LocalStorage estiver vazio ou tiver sido limpo, tenta recuperar a cópia IndexedDB.
+  if(!dadosLocal || dadosLocal.length===0){
+    try {
+      const backup=await lerBackupLocal();
+      if(backup && backup.length){
+        dadosLocal=backup;
+        try{localStorage.setItem(STORAGE_KEY,JSON.stringify(backup));}catch(e){console.warn('Não foi possível restaurar o LocalStorage:',e);}
+        console.info('TOGNET: produtos recuperados do backup local.');
+      }
+    } catch(e){console.warn('Não foi possível ler o backup IndexedDB:',e);}
+  }
+  return dadosLocal || [];
 }
 function validarProduto(p){
   return p && typeof p === 'object' && typeof p.nome === 'string' &&
@@ -161,8 +210,13 @@ function validarProduto(p){
     typeof p.categoria === 'string';
 }
 function salvarProdutos(){
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(produtos)); return true; }
-  catch(e){ mostrarToast('Não foi possível salvar. O armazenamento pode estar cheio.'); return false; }
+  let salvo=false;
+  try { localStorage.setItem(STORAGE_KEY,JSON.stringify(produtos)); salvo=true; }
+  catch(e){console.warn('Falha ao salvar no LocalStorage:',e);}
+  // Mantém uma segunda cópia no IndexedDB para recuperação em uma próxima abertura.
+  gravarBackupLocal(produtos).catch(e=>console.warn('Falha ao atualizar backup local:',e));
+  if(!salvo) mostrarToast('Não foi possível salvar no armazenamento principal. Verifique as permissões do navegador.');
+  return salvo;
 }
 function texto(tag, value, className){
   const el = document.createElement(tag);
@@ -311,7 +365,17 @@ document.querySelectorAll('.tab-sub-btn').forEach(b=>b.addEventListener('click',
 }));
 $('search').addEventListener('input',renderizar);
 $('year').textContent=new Date().getFullYear();
-renderizar();
+(async()=>{
+  try {
+    // Solicita ao navegador que preserve os dados deste site quando possível.
+    if(navigator.storage && navigator.storage.persist) await navigator.storage.persist();
+    produtos=await carregarProdutos();
+    // Sincroniza as duas cópias após recuperar os dados.
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(produtos));}catch(e){console.warn(e);}
+    gravarBackupLocal(produtos).catch(e=>console.warn('Backup local indisponível:',e));
+  } catch(e){console.error('Erro ao inicializar o armazenamento TOGNET:',e);}
+  renderizar();
+})();
 })();
 </script>
 </body>
