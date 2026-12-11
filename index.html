@@ -72,7 +72,7 @@ footer{position:fixed;bottom:0;left:0;width:100%;z-index:15;background:#fff;bord
     <div class="painel-header">
       <h2>Painel Administrativo TOGNET</h2>
       <div class="painel-actions">
-        <button class="btn-action btn-success" id="btn-new">+ Novo Produto</button>
+        <button class="btn-action btn-success" id="btn-new" type="button" onclick="window.tognetAbrirCadastro && window.tognetAbrirCadastro()">+ Novo Produto</button>
         <button class="btn-action btn-dark" id="btn-export">Backup JSON</button>
         <button class="btn-action btn-dark" id="btn-import">Restaurar JSON</button>
         <button class="btn-action btn-secondary" id="btn-logout">Sair</button>
@@ -237,8 +237,16 @@ function mostrarToast(msg){
   const t=$('toast'); t.textContent=msg; t.style.display='block';
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.style.display='none',3200);
 }
-function abrirModal(id){ $(id).classList.add('open'); }
-function fecharModais(){ document.querySelectorAll('.modal-overlay').forEach(m=>m.classList.remove('open')); }
+function abrirModal(id){
+  const modal=$(id);
+  if(!modal){ console.error('TOGNET: janela não encontrada:',id); return; }
+  modal.classList.add('open');
+  modal.style.display='flex';
+  modal.setAttribute('aria-hidden','false');
+}
+function fecharModais(){
+  document.querySelectorAll('.modal-overlay').forEach(m=>{m.classList.remove('open');m.style.display='none';m.setAttribute('aria-hidden','true');});
+}
 function renderizar(){
   const area=$('catalogo'); area.replaceChildren();
   const termo=$('search').value.trim().toLocaleLowerCase('pt-BR');
@@ -293,8 +301,17 @@ function renderizarTabela(){
 }
 function atualizar(){renderizar();if(adminAtivo)renderizarTabela();}
 function novoProduto(){
-  $('form-produto').reset();$('produto-id').value='';$('produto-title').textContent='Cadastrar produto';abrirModal('modal-produto');
+  const form=$('form-produto');
+  if(!form){ mostrarToast('Não foi possível abrir o cadastro. Recarregue a página.'); return; }
+  form.reset();
+  $('produto-id').value='';
+  $('produto-title').textContent='Cadastrar produto';
+  fecharModais();
+  abrirModal('modal-produto');
+  requestAnimationFrame(()=> $('produto-nome').focus());
 }
+// Disponibiliza a abertura do cadastro também pelo clique direto do botão.
+window.tognetAbrirCadastro=novoProduto;
 function editarProduto(id){
   const p=produtos.find(x=>x.id===id);if(!p)return;
   $('produto-id').value=p.id;$('produto-nome').value=p.nome;$('produto-loja').value=p.loja;
@@ -337,7 +354,7 @@ $('form-login').addEventListener('submit',e=>{
   $('btn-toggle-admin').textContent='Painel Administrativo';renderizarTabela();
   $('painel-admin').scrollIntoView({behavior:'smooth'});mostrarToast('Painel aberto neste navegador.');
 });
-$('btn-new').addEventListener('click',novoProduto);
+$('btn-new').addEventListener('click',e=>{e.preventDefault();novoProduto();});
 $('btn-export').addEventListener('click',exportarJSON);
 $('btn-import').addEventListener('click',importarJSON);
 $('btn-logout').addEventListener('click',sairDoPainel);
