@@ -29,7 +29,7 @@ header{background:#fff;border-bottom:1px solid var(--border);padding:13px max(5%
 .sem-ofertas{grid-column:1/-1;text-align:center;padding:55px 15px;color:var(--muted);background:#fff;border:1px dashed #d9dce2;border-radius:10px}.sem-ofertas h3{margin:0 0 8px;color:var(--text)}
 #painel-admin{display:none;background:#fff;border:1px solid var(--border);border-radius:10px;padding:18px;margin:22px 0;box-shadow:0 2px 8px #00000008}
 .painel-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:14px}.painel-header h2{font-size:19px;margin:0}.painel-actions{display:flex;gap:8px;flex-wrap:wrap}
-.btn-action{padding:9px 12px;border:0;border-radius:6px;font-size:13px;font-weight:650;color:#fff}.btn-success{background:var(--success)}.btn-dark{background:var(--dark)}.btn-secondary{background:#6c757d}.btn-danger{background:var(--danger)}
+.btn-action{padding:9px 12px;border:0;border-radius:6px;font-size:13px;font-weight:650;color:#fff}.btn-success{background:var(--success)}.btn-dark{background:var(--dark)}.btn-secondary{background:#6c757d}.btn-danger{background:var(--danger)}#btn-logout{display:inline-flex!important;align-items:center;justify-content:center;visibility:visible!important;opacity:1!important;background:#c82333!important;color:#fff!important;border:2px solid #a71d2a!important;padding:10px 16px!important;min-height:40px;min-width:112px;font-weight:800!important;letter-spacing:.3px;white-space:nowrap;order:99;position:relative;z-index:2}#btn-logout:hover{background:#a71d2a!important}
 .tabela-container{width:100%;overflow-x:auto;margin-top:14px}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px;min-width:600px}th,td{padding:11px;border-bottom:1px solid var(--border)}th{background:#f1f3f5}
 .table-actions{display:flex;gap:6px}.table-actions button{border:0;border-radius:4px;padding:6px 8px;color:white;font-size:12px}.edit-btn{background:#2367ad}.delete-btn{background:var(--danger)}
 footer{position:fixed;bottom:0;left:0;width:100%;z-index:15;background:#fff;border-top:1px solid var(--border);text-align:center;padding:12px 10px;color:#737985;font-size:11px}
@@ -75,7 +75,7 @@ footer{position:fixed;bottom:0;left:0;width:100%;z-index:15;background:#fff;bord
         <button class="btn-action btn-success" id="btn-new" type="button" onclick="window.tognetAbrirCadastro && window.tognetAbrirCadastro()">+ Novo Produto</button>
         <button class="btn-action btn-dark" id="btn-export">Backup JSON</button>
         <button class="btn-action btn-dark" id="btn-import">Restaurar JSON</button>
-        <button class="btn-action btn-danger" id="btn-logout" type="button">Sair</button>
+        <button class="btn-action btn-danger" id="btn-logout" type="button" aria-label="Encerrar sessão administrativa" title="Encerrar sessão e voltar à vitrine">SAIR DO PAINEL</button>
       </div>
     </div>
     <div class="tabela-container"><table>
