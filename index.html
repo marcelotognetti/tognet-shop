@@ -22,7 +22,7 @@ header{background:#fff;border-bottom:1px solid var(--border);padding:13px max(5%
 .produto-card:hover{transform:translateY(-3px);box-shadow:0 7px 20px #0000000d}
 .produto-card img{width:100%;height:180px;object-fit:contain;background:#fafafa;border-radius:6px;margin-bottom:12px}
 .produto-card h3{font-size:15px;line-height:1.35;margin:0 0 8px;min-height:40px;color:#252830}
-.badge-loja{font-size:11px;font-weight:700;background:#eaf3ff;color:#174b85;padding:4px 7px;border-radius:4px;width:max-content;margin-bottom:8px}
+.badge-publicidade{font-size:9px;font-weight:600;letter-spacing:.35px;color:#858b95;width:max-content;margin:0 0 8px;padding:0}
 .tag-badge{position:absolute;top:10px;right:10px;font-size:10px;font-weight:800;padding:4px 7px;border-radius:4px;background:#ffc107;color:#252525}
 .precos{margin-top:auto;margin-bottom:12px}.preco-antigo{font-size:12px;color:#9298a2;text-decoration:line-through;margin-bottom:3px}.preco-atual{font-size:20px;font-weight:800;color:var(--primary)}.desconto{font-size:11px;color:var(--success);font-weight:700;margin-left:5px}
 .btn-ver-oferta{display:block;text-align:center;text-decoration:none;background:var(--primary);color:white;padding:10px;border-radius:6px;font-weight:750;font-size:14px}.btn-ver-oferta:hover{background:var(--primary-hover)}
@@ -93,7 +93,7 @@ footer{position:fixed;bottom:0;left:0;width:100%;z-index:15;background:#fff;bord
   </div>
   <section class="catalogo-container" id="catalogo" aria-live="polite"></section>
 </main>
-<footer>© <span id="year"></span> TOGNET — Ofertas e oportunidades. <span>Podemos receber comissão por compras realizadas através de links de afiliados.</span></footer>
+<footer>© <span id="year"></span> TOGNET — Ofertas e oportunidades.</footer>
 
 <div class="modal-overlay" id="modal-login" role="dialog" aria-modal="true" aria-labelledby="login-title">
   <div class="modal-content">
@@ -228,7 +228,7 @@ function renderizar(){
   const lista=produtos.filter(p=>{
     const catOk=categoriaAtual==='Geral'||p.categoria===categoriaAtual;
     const abaOk=abaAtual==='all'||p.destaque===true;
-    const termoOk=(p.nome+' '+p.loja+' '+p.categoria).toLocaleLowerCase('pt-BR').includes(termo);
+    const termoOk=(p.nome+' '+p.categoria).toLocaleLowerCase('pt-BR').includes(termo);
     return catOk&&abaOk&&termoOk;
   });
   if(!lista.length){const vazio=texto('div','','sem-ofertas');vazio.append(texto('h3','Nenhuma oferta encontrada'));vazio.append(texto('p',produtos.length?'Tente alterar a categoria ou a busca.':'As ofertas serão exibidas aqui assim que os produtos forem cadastrados.'));if(adminAtivo&&!produtos.length){const b=texto('button','Cadastrar primeiro produto');b.type='button';b.addEventListener('click',novoProduto);vazio.append(b);}area.append(vazio);return;}
@@ -236,7 +236,7 @@ function renderizar(){
     const card=texto('article','','produto-card');
     if(p.destaque)card.append(texto('span','DESTAQUE','tag-badge'));else if(p.novidade)card.append(texto('span','NOVIDADE','tag-badge'));
     const img=document.createElement('img');img.src=urlSegura(p.imagem,true)||PLACEHOLDER;img.alt=p.nome;img.loading='lazy';img.onerror=()=>{img.onerror=null;img.src=PLACEHOLDER;};card.append(img);
-    card.append(texto('span',p.loja||'Loja','badge-loja'));card.append(texto('h3',p.nome));
+    card.append(texto('span','PUBLICIDADE','badge-publicidade'));card.append(texto('h3',p.nome));
     const prices=texto('div','','precos');if(Number(p.precoAntigo)>Number(p.preco))prices.append(texto('div',moeda(p.precoAntigo),'preco-antigo'));
     const current=texto('div',moeda(p.preco),'preco-atual');if(Number(p.precoAntigo)>Number(p.preco)){const discount=Math.round((1-Number(p.preco)/Number(p.precoAntigo))*100);current.append(texto('span',`-${discount}%`,'desconto'));}
     prices.append(current);card.append(prices);
