@@ -72,7 +72,7 @@ footer{position:fixed;bottom:0;left:0;width:100%;z-index:15;background:#fff;bord
     <div class="painel-header">
       <h2>Painel Administrativo TOGNET</h2>
       <div class="painel-actions">
-        <button class="btn-action btn-success" id="btn-new" type="button" onclick="window.tognetAbrirCadastro && window.tognetAbrirCadastro()">+ Novo Produto</button>
+        <button class="btn-action btn-success" id="btn-new" type="button">+ Novo Produto</button>
         <button class="btn-action btn-dark" id="btn-export">Backup JSON</button>
         <button class="btn-action btn-dark" id="btn-import">Restaurar JSON</button>
         <button class="btn-action btn-danger" id="btn-logout" type="button" aria-label="Encerrar sessão administrativa" title="Encerrar sessão e voltar à vitrine">SAIR DO PAINEL</button>
@@ -130,7 +130,7 @@ footer{position:fixed;bottom:0;left:0;width:100%;z-index:15;background:#fff;bord
         <label class="checkbox-item"><input id="produto-novidade" type="checkbox"> Marcar como novidade</label>
       </div>
       <p class="help-text">Use URLs públicas https:// para imagens e links. Confirme que o endereço é seu link de afiliado correto.</p>
-      <button class="btn-submit" type="submit">Salvar produto</button>
+      <button class="btn-submit" id="btn-produto-submit" type="submit">Salvar produto</button>
     </form>
   </div>
 </div>
@@ -159,13 +159,25 @@ let sessaoAtual = null;
 let toastTimer;
 
 function validarProduto(p){
-  return p && typeof p === 'object' && typeof p.nome === 'string' &&
-    typeof p.link === 'string' && Number.isFinite(Number(p.preco)) &&
-    typeof p.categoria === 'string' && typeof p.loja === 'string';
+  if(!p || typeof p !== 'object' || Array.isArray(p))return false;
+  const nome=typeof p.nome==='string'?p.nome.trim():'';
+  const loja=typeof p.loja==='string'?p.loja.trim():'';
+  const categoria=typeof p.categoria==='string'?p.categoria.trim():'';
+  const link=typeof p.link==='string'?urlSegura(p.link):'';
+  const preco=Number(p.preco);
+  const precoAntigo=p.precoAntigo??p.preco_antigo;
+  const antigoVazio=precoAntigo===undefined||precoAntigo===null||precoAntigo==='';
+  const antigoValido=antigoVazio||(Number.isFinite(Number(precoAntigo))&&Number(precoAntigo)>=0);
+  const imagem=typeof p.imagem==='string'?p.imagem.trim():'';
+  return !!nome&&!!loja&&!!categoria&&!!link&&Number.isFinite(preco)&&preco>0&&antigoValido&&(!imagem||!!urlSegura(imagem));
 }
-function urlSegura(value, image=false){
-  try { const u = new URL(value); return (u.protocol === 'https:' || (!image && u.protocol === 'http:')) ? u.href : ''; }
-  catch { return ''; }
+function urlSegura(value){
+  try {
+    if(typeof value!=='string'||!value.trim())return '';
+    const u=new URL(value.trim());
+    if(u.protocol!=='https:'||!u.hostname||u.username||u.password)return '';
+    return u.href;
+  } catch { return ''; }
 }
 function moeda(value){return Number(value).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
 function mostrarToast(msg){const t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',3600);}
@@ -240,11 +252,22 @@ function atualizar(){renderizar();if(adminAtivo)renderizarTabela();}
 function novoProduto(){const form=$('form-produto');if(!form){mostrarToast('Não foi possível abrir o cadastro.');return;}form.reset();$('produto-id').value='';$('produto-title').textContent='Cadastrar produto';fecharModais();abrirModal('modal-produto');requestAnimationFrame(()=>$('produto-nome').focus());}
 window.tognetAbrirCadastro=novoProduto;
 function editarProduto(id){const p=produtos.find(x=>x.id===id);if(!p)return;$('produto-id').value=p.id;$('produto-nome').value=p.nome;$('produto-loja').value=p.loja;$('produto-categoria').value=p.categoria;$('produto-preco').value=p.preco;$('produto-antigo').value=p.precoAntigo||'';$('produto-imagem').value=p.imagem||'';$('produto-link').value=p.link;$('produto-destaque').checked=!!p.destaque;$('produto-novidade').checked=!!p.novidade;$('produto-title').textContent='Editar produto';abrirModal('modal-produto');}
-async function excluirProduto(id){const p=produtos.find(x=>x.id===id);if(!p||!confirm(`Excluir "${p.nome}"?`))return;const {error}=await supabase.from('produtos').delete().eq('id',id);if(error){mostrarToast('Erro ao excluir: '+error.message);return;}await buscarProdutos();await salvarBackupLocal();mostrarToast('Produto excluído.');}
+async function excluirProduto(id){
+  const p=produtos.find(x=>x.id===id);
+  if(!p||!confirm(`Excluir "${p.nome}"?`))return;
+  try{
+    const {error}=await supabase.from('produtos').delete().eq('id',id);
+    if(error)throw error;
+  }catch(err){console.error('Erro ao excluir produto:',err);mostrarToast('Erro ao excluir produto: '+(err.message||'verifique a conexão.'));return;}
+  try{await buscarProdutos();await salvarBackupLocal();mostrarToast('Produto excluído.');}
+  catch(err){console.error('Produto excluído, mas a lista não foi atualizada:',err);mostrarToast('Produto excluído, mas atualize a página para atualizar a lista.');}
+}
 async function sairDoPainel(){
-  const {error}=await supabase.auth.signOut();
-  if(error){mostrarToast('Não foi possível encerrar a sessão: '+error.message);return;}
-  sessaoAtual=null;adminAtivo=false;fecharModais();$('painel-admin').style.display='none';$('btn-toggle-admin').textContent='Gerenciar Vitrine';$('form-login').reset();window.scrollTo({top:0,behavior:'smooth'});mostrarToast('Sessão encerrada.');
+  try{
+    const {error}=await supabase.auth.signOut();
+    if(error)throw error;
+    sessaoAtual=null;adminAtivo=false;fecharModais();$('painel-admin').style.display='none';$('btn-toggle-admin').textContent='Gerenciar Vitrine';$('form-login').reset();window.scrollTo({top:0,behavior:'smooth'});mostrarToast('Sessão encerrada.');
+  }catch(err){console.error('Erro ao encerrar sessão:',err);mostrarToast('Não foi possível encerrar a sessão: '+(err.message||'verifique a conexão.'));}
 }
 function exportarJSON(){const blob=new Blob([JSON.stringify(produtos,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='tognet-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);mostrarToast('Backup gerado.');}
 function importarJSON(){$('import-file').click();}
@@ -270,16 +293,25 @@ $('btn-new').addEventListener('click',e=>{e.preventDefault();novoProduto();});
 $('btn-export').addEventListener('click',exportarJSON);$('btn-import').addEventListener('click',importarJSON);$('btn-logout').addEventListener('click',sairDoPainel);
 $('form-produto').addEventListener('submit',async e=>{
   e.preventDefault();if(!adminAtivo){mostrarToast('Entre como administrador para salvar.');return;}
+  const btn=$('btn-produto-submit');
+  if(btn.disabled)return;
   const nome=$('produto-nome').value.trim(),loja=$('produto-loja').value,categoria=$('produto-categoria').value;
   const preco=Number($('produto-preco').value),precoAntigo=$('produto-antigo').value===''?0:Number($('produto-antigo').value);
-  const link=urlSegura($('produto-link').value),imagem=$('produto-imagem').value.trim()?urlSegura($('produto-imagem').value.trim(),true):'';
-  if(!nome||!loja||!categoria||!Number.isFinite(preco)||preco<=0||!link){mostrarToast('Confira os campos obrigatórios e o link https://.');return;}
+  const link=urlSegura($('produto-link').value),imagem=$('produto-imagem').value.trim()?urlSegura($('produto-imagem').value.trim()):'';
+  if(!nome||!loja||!categoria||!Number.isFinite(preco)||preco<=0||!link){mostrarToast('Confira os campos obrigatórios e use um link https:// válido.');return;}
   if($('produto-imagem').value.trim()&&!imagem){mostrarToast('A imagem deve usar uma URL https:// válida.');return;}
   if(!Number.isFinite(precoAntigo)||precoAntigo<0){mostrarToast('Preço anterior inválido.');return;}
   const produto={nome,loja,categoria,preco,precoAntigo,imagem,link,destaque:$('produto-destaque').checked,novidade:$('produto-novidade').checked};
-  const id=$('produto-id').value;const query=id?supabase.from('produtos').update(produtoParaBanco(produto)).eq('id',id):supabase.from('produtos').insert(produtoParaBanco(produto));
-  const {error}=await query;if(error){console.error(error);mostrarToast('Erro ao salvar produto: '+error.message);return;}
-  fecharModais();await buscarProdutos();await salvarBackupLocal();mostrarToast(id?'Produto atualizado.':'Produto cadastrado.');
+  const id=$('produto-id').value;
+  btn.disabled=true;btn.textContent='Salvando...';
+  try{
+    const query=id?supabase.from('produtos').update(produtoParaBanco(produto)).eq('id',id):supabase.from('produtos').insert(produtoParaBanco(produto));
+    const {error}=await query;if(error)throw error;
+    fecharModais();
+    try{await buscarProdutos();await salvarBackupLocal();mostrarToast(id?'Produto atualizado.':'Produto cadastrado.');}
+    catch(refreshError){console.error('Produto salvo, mas a lista não foi atualizada:',refreshError);mostrarToast('Produto salvo. Atualize a página para atualizar a lista.');}
+  }catch(err){console.error('Erro ao salvar produto:',err);mostrarToast('Erro ao salvar produto: '+(err.message||'verifique a conexão.'));}
+  finally{btn.disabled=false;btn.textContent='Salvar produto';}
 });
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',fecharModais));
 document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)fecharModais();}));
